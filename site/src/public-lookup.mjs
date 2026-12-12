@@ -78,12 +78,18 @@ async function webLookup(compiled, query, day) {
   const claim = (day ? query.replace(/\byesterday\b|\blast night\b|\btoday\b|\btonight\b|昨天|昨晚|今天|今晚/gi, day) : query)
     .replace(/^(?:is it true that\s+|fact check\s*:?\s*)/i, '').replace(/[?？]+$/, '').trim();
   const search = claim.replace(/^(?:what|when|why|who|where|which|how)\s+(?:did\s+|was\s+|is\s+)?/i, '').trim();
-  const [index, news, web] = await Promise.allSettled(['index', 'news', 'web'].map((provider) => discover(compiled, 'search', [search || claim, provider])));
+  const topic = search.split(/\b(?:was launched|launched|landed|returned|introduced|released|announced|confirmed|reported|won|lost|died|resigned|approved|signed|banned)\b/i)[0].trim();
   const official = officialSources(claim);
-  const feeds = [{ status: 'fulfilled', value: official }, index, news, web];
-  if (!official.length && [index, news, web].every((feed) => feed.status === 'rejected')) {
+  const searches = [[search || claim, 'news'], [topic.length >= 5 ? topic : search || claim, 'web']];
+  const feeds = await Promise.allSettled(searches.map((args) => discover(compiled, 'search', args)));
+  if (!official.length && feeds.every((feed) => feed.status === 'rejected' || !feed.value.length)) {
+    const [fallback] = await Promise.allSettled([discover(compiled, 'search', [search || claim, 'index'])]);
+    feeds.push(fallback);
+  }
+  if (!official.length && feeds.every((feed) => feed.status === 'rejected')) {
     throw new Error('Public search is temporarily unavailable. Please try again.');
   }
+  feeds.unshift({ status: 'fulfilled', value: official });
   const wanted = terms(search || claim);
   const found = new Map();
   for (const feed of feeds) {
