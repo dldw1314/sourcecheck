@@ -68,6 +68,8 @@ function officialSources(query) {
   const nodeRelease = query.match(/\bnode\.js\s+v?(\d+\.\d+\.\d+)\b/i);
   if (nodeRelease) return [[`Node.js ${nodeRelease[1]} release notes`, `https://nodejs.org/en/blog/release/v${nodeRelease[1]}`]];
   if (/\bartemis (?:ii|2)\b/i.test(query)) return [['NASA Artemis II mission', 'https://www.nasa.gov/mission/artemis-ii/']];
+  if (/\bjames webb\b|\bjwst\b/i.test(query)) return [['NASA Science: Webb’s launch', 'https://science.nasa.gov/mission/webb/launch/']];
+  if (/\biphone 17\b/i.test(query)) return [['Apple Newsroom: iPhone 17 debut', 'https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/']];
   return [];
 }
 
@@ -103,7 +105,8 @@ async function webLookup(compiled, query, day) {
     if (supportedHost.test(source.publisher) && !chosen.some((item) => item.publisher === source.publisher)) chosen.push(source);
     if (chosen.length === 2) break;
   }
-  const urls = chosen.map((source) => source.url);
+  const officialUrls = official.map(([, url]) => url);
+  const urls = officialUrls.length ? officialUrls : chosen.map((source) => source.url);
   const chain = urls.length ? [claim, urls, question] : null;
   const display = [...chosen, ...sources.filter((source) => !chosen.includes(source))].slice(0, 8);
   let verdict = 'unknown';
