@@ -1,0 +1,22 @@
+{
+  "source_sha256": "b13e897ad70b82972775df27d4581a1868fab050d43ac5122dc7bc55f4362b89",
+  "previous": [
+    {
+      "source_sha256": "81679a2afbf77dfc8452e5c28340cd029273f4bf25768a91cf7e4e33ed0fe575",
+      "hash": "0xbef5deeaedca1e9bf30f1b256d0fafd627b456376c7ec7bc3395928c1bb7126c",
+      "address": "0xaB22d6b676321f586105bBb35B9d4405c032aE71",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN"
+    }
+  ],
+  "hash": "0xc9991c4cf061d0c23acde8fd1592f350194ab0fd26045e9ac5cde3785376220c",
+  "address": "0x75e52CE4ab65882EB3406a9561194124B6337Cf6",
+  "lifecycle": {
+    "state": "finalized",
+    "outcome": "accepted"
+  },
+  "execution": "FINISHED_WITH_RETURN"
+}

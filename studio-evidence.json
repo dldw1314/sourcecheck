@@ -1,0 +1,71 @@
+{
+  "deployment": {
+    "tx": "0xbb440906da740db331034477a0e1a2f7e202757c74e25621eaf23a6c9ef7a253",
+    "address": "0x12b6A247D0451f1ba75276998eC51876a907AB48",
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  },
+  "cases": {
+    "SUPPORTED": {
+      "id": "0xb15133e2a9f7b3a10d63071d7e6195de589039e1-d8aa431cd10642bc83589bd11adf5046",
+      "tx": "0x01c6374755ece333ca8c52fa13ed6468e1c24050035675974501e5f3a29e134c",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "claim": "Node.js 24.0.0 ships with npm 11.",
+        "excerpt": "Node.js 24 comes with npm 11, which includes several improvements and new features.",
+        "source": 1,
+        "sources": [
+          "https://nodejs.org/en/blog/release/v24.0.0"
+        ],
+        "submitter": "0xb15133e2a9f7b3a10d63071d7e6195de589039e1",
+        "verdict": "SUPPORTED"
+      },
+      "submittedAt": "2026-12-12T13:23:09.245628+00:00"
+    },
+    "CONTRADICTED": {
+      "id": "0x7005efce0c51b3903a2c970397afffc8bd015591-6c6b48fc79454a0c894aa684b424fb87",
+      "tx": "0x425df1d74b69b1dd43e344933b63f690c398efc2f245b59b278ffd2cf499d9b8",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "claim": "Node.js 24.0.0 ships with npm 10.",
+        "excerpt": "Node.js 24 comes with npm 11, which includes several improvements and new features.",
+        "source": 1,
+        "sources": [
+          "https://nodejs.org/en/blog/release/v24.0.0"
+        ],
+        "submitter": "0x7005efce0c51b3903a2c970397afffc8bd015591",
+        "verdict": "CONTRADICTED"
+      },
+      "submittedAt": "2026-12-12T13:23:26.370486+00:00"
+    },
+    "INSUFFICIENT": {
+      "id": "0x2e786c8b97904f6a89f590bafecda0edf3d7dacc-df421dc761cd42cb9a2780be355523d6",
+      "tx": "0xc56be3a3c2cfa54def055b739ebb008fc99cab415637a2eab544a548793bcfc9",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "claim": "Node.js 24.0.0 was downloaded one million times on launch day.",
+        "sources": [
+          "https://nodejs.org/en/blog/release/v24.0.0"
+        ],
+        "submitter": "0x2e786c8b97904f6a89f590bafecda0edf3d7dacc",
+        "verdict": "INSUFFICIENT"
+      },
+      "submittedAt": "2026-12-12T13:23:37.293145+00:00"
+    }
+  }
+}

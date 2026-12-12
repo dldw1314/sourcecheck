@@ -1,0 +1,77 @@
+{
+  "address": "0xaAA75ADC69950a59b87CC1071028C64E6e78425E",
+  "cases": {
+    "football": {
+      "tx": "0x4d5e21f320bdd12f5380e29781cf74ed7389d3cdcfd010fc1dfb12c4de750369",
+      "id": "0x14692cd315d11c37257bd1b8a17e856e5ae0ca29-6503d1c0e44a4c14afb4f23f05c5044d",
+      "expected": "CONTRADICTED",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "away": 7,
+        "away_score": 1,
+        "claimed_outcome": 1,
+        "claimed_scores": [
+          2,
+          1
+        ],
+        "home": 16,
+        "home_score": 3,
+        "kickoff": "2026-12-05T16:35:00Z",
+        "kind": "football",
+        "source": 1,
+        "sources": [
+          "https://fantasy.premierleague.com/api/fixtures/?event=14"
+        ],
+        "team": 16,
+        "verdict": "CONTRADICTED"
+      },
+      "passed": true
+    },
+    "public_quote": {
+      "tx": "0x75de18e0685a170ae32fdee32f25f711167623f99aecbeeafb5d28338776ed8e",
+      "id": "0x2656e0bc12b1d0dce793e89530d26881549e5dfb-46c116192be444c5b766d48687d022a8",
+      "expected": "SUPPORTED",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "kind": "quote",
+        "query": "The Fed Is Killing The Market",
+        "source": 1,
+        "sources": [
+          "https://www.trumpstruth.org/statuses/43931"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    },
+    "open_web": {
+      "tx": "0x726f795807fbf23048327578315f8594d4e85cd7263a287dbc2c789d2751ecd2",
+      "id": "0x609f77d74a1655fe227cdd1a09d4a671fecdab99-928adb1e22f544e18358d350a075e066",
+      "expected": "SUPPORTED",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "answer": "",
+        "kind": "web",
+        "query": "NASA Artemis II launched in April 2026",
+        "source": 1,
+        "sources": [
+          "https://www.nasa.gov/mission/artemis-ii/",
+          "https://www.theguardian.com/science/2026/apr/01/nasa-rocket-moon-launch-artemis-ii"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    }
+  }
+}

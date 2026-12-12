@@ -1,0 +1,357 @@
+import { createClient, isSuccessful } from 'genlayer-js';
+import { studionet } from 'genlayer-js/chains';
+import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
+import { lookupPublic } from './public-lookup.mjs';
+
+const client = createClient({ chain: studionet });
+const explorer = 'https://explorer-studio.genlayer.com/transactions/';
+const byId = (id) => document.getElementById(id);
+const txPattern = /^0x[0-9a-f]{64}$/i;
+const casePattern = /^0x[0-9a-f]{40}-[0-9a-f]{32}$/;
+const records = 'sourcecheck:pending-v2';
+const labels = {
+  true: ['Supported', 'supported'], false: ['Contradicted', 'contradicted'],
+  unknown: ['Insufficient evidence', 'insufficient'], pending: ['Verification pending', 'insufficient'],
+  result: ['Official result', 'supported'], posts: ['Public posts', 'supported'], answer: ['Source summary', 'supported'],
+};
+const protocolVerdict = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
+let contract;
+let address;
+let connecting = false;
+let tracking = false;
+let request;
+let activeClaim;
+let pending;
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function sourceLink(label, href) {
+  const element = node('a', label);
+  try {
+    const url = new URL(href);
+    if (url.protocol === 'https:') {
+      element.href = url.href;
+      element.target = '_blank';
+      element.rel = 'noopener noreferrer';
+    }
+  } catch {
+    // A malformed source is rendered as plain text.
+  }
+  return element;
+}
+
+function status(target, message, error = false, hash, stage) {
+  const element = byId(target);
+  element.replaceChildren();
+  if (stage) {
+    const style = stage === 'Finalized' ? 'supported' : 'insufficient';
+    element.append(node('span', stage, `pill ${style}`), ' ');
+  }
+  element.append(message);
+  if (txPattern.test(hash ?? '')) element.append(' ', sourceLink('View transaction', explorer + hash));
+  element.hidden = !message;
+  element.classList.toggle('error', error);
+}
+
+function verdict(key) {
+  const [label, style] = labels[key] ?? labels.unknown;
+  return node('span', label, `pill ${style}`);
+}
+
+function dateText(value) {
+  return new Date(value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function refreshActions() {
+  const wallet = byId('wallet');
+  wallet.textContent = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : 'Connect wallet';
+  wallet.title = address ?? '';
+  wallet.disabled = connecting || tracking;
+  byId('record').disabled = !contract || !activeClaim || Boolean(pending) || connecting || tracking;
+  byId('record').hidden = !activeClaim;
+  byId('resume').hidden = !pending || tracking;
+}
+
+async function walletProvider() {
+  const provider = window.ethereum;
+  if (!provider?.request) throw new Error('Open this site in a browser with a wallet extension such as MetaMask.');
+  connecting = true;
+  refreshActions();
+  try {
+    const selected = walletAddress(await provider.request({ method: 'eth_requestAccounts' }));
+    if (!selected) throw new Error('Select an account in your wallet.');
+    await switchToStudio(provider);
+    await assertStudioSigner(provider, selected);
+    address = selected;
+    return provider;
+  } finally {
+    connecting = false;
+    refreshActions();
+  }
+}
+
+function errorText(error) {
+  return Number(error?.code) === 4001 ? 'You declined the wallet request.' : (error?.shortMessage ?? error?.message ?? 'The request failed. Please try again.');
+}
+
+function savePending(value) {
+  pending = value;
+  try {
+    if (value) sessionStorage.setItem(records, JSON.stringify(value));
+    else sessionStorage.removeItem(records);
+  } catch {
+    // The current page can still track the transaction.
+  }
+}
+
+function syncResultCard() {
+  byId('result-card').hidden = byId('result').hidden && byId('chain').hidden;
+}
+
+function setAction(method, args, query) {
+  activeClaim = args ? { method, args, query } : undefined;
+  byId('chain').hidden = !activeClaim && !pending;
+  syncResultCard();
+  refreshActions();
+}
+
+function renderLookup(result, query) {
+  const view = byId('result');
+  view.hidden = false;
+  const header = node('div', '', 'result-header');
+  const body = node('div', '', 'result-body');
+  header.append(verdict(result.verdict), node('h2', query));
+  view.replaceChildren(header, body);
+  const note = result.message && node('p', result.message, 'muted');
+  if (result.kind === 'football') {
+    if (result.home) {
+      const score = result.homeScore === null ? 'vs.' : `${result.homeScore}∶${result.awayScore}`;
+      const title = result.homeScore === null ? 'Fixture' : 'Official result';
+      body.append(node('h3', `${title} · ${result.home} ${score} ${result.away}`));
+      body.append(node('p', `Premier League matchweek ${result.round} · ${dateText(result.kickoff)} (local time)`, 'meta'));
+      const links = node('div', '', 'links');
+      links.append(sourceLink('Official Premier League data ↗', result.source));
+      body.append(links);
+    }
+    if (note) body.append(note);
+    setAction('verify_score', result.chain, query);
+  }
+  if (result.kind === 'posts') {
+    if (note) body.append(note);
+    if (result.profile) {
+      const links = node('div', '', 'links');
+      links.append(sourceLink('Truth Social profile', result.profile), sourceLink('Post archive', result.source));
+      body.append(links);
+    }
+    for (const post of result.posts) {
+      const entry = node('article', '', 'post');
+      const time = node('time', dateText(post.published), 'meta');
+      time.dateTime = post.published;
+      entry.append(time, node('p', post.excerpt));
+      const links = node('div', '', 'links');
+      if (post.original) links.append(sourceLink('Original post', post.original));
+      links.append(sourceLink('Archived copy', post.archive));
+      entry.append(links);
+      body.append(entry);
+    }
+    if (result.count > result.posts.length) body.append(node('p', 'Showing the 12 most recent posts. More are available in the archive.', 'meta'));
+    setAction('verify_quote', result.posts.find((post) => post.chain)?.chain, query);
+  }
+  if (result.kind === 'web') {
+    const cited = result.sources.find((source) => source.cited);
+    if (result.answer) body.append(node('p', result.answer, 'lead'));
+    if (cited) {
+      const primary = node('div', '', 'cited-source');
+      primary.append(node('h3', 'Cited source'));
+      const link = sourceLink(cited.title, cited.url);
+      link.classList.add('source-title');
+      primary.append(link, node('p', cited.publisher, 'meta'));
+      body.append(primary);
+    }
+    if (note) body.append(note);
+    if (result.sources.length) {
+      const list = node('ul', '', 'sources');
+      for (const candidate of result.sources.filter((source) => !source.cited)) {
+        const item = node('li', '');
+        const link = sourceLink(candidate.title, candidate.url);
+        link.classList.add('source-title');
+        item.append(link, node('span', candidate.publisher, 'meta'));
+        list.append(item);
+      }
+      if (list.childElementCount) {
+        const details = node('details', '', 'source-list');
+        details.open = !cited;
+        details.append(node('summary', cited ? 'Other search results' : 'Search results'), list);
+        body.append(details);
+      }
+    }
+    setAction('verify_web', result.question ? null : result.chain, query);
+  }
+  syncResultCard();
+}
+
+async function search(event) {
+  event.preventDefault();
+  const query = byId('claim').value.trim();
+  if (query.length < 3) return;
+  request?.abort();
+  const current = new AbortController();
+  request = current;
+  byId('result').hidden = true;
+  if (!pending && !tracking) {
+    byId('recorded').hidden = true;
+    status('transaction-status', '');
+  }
+  setAction(null, null);
+  status('status', 'Finding public sources and checking the evidence…');
+  byId('verify').disabled = true;
+  try {
+    const result = await lookupPublic(query, -new Date().getTimezoneOffset());
+    if (request !== current) return;
+    renderLookup(result, query);
+    status('status', '');
+  } catch (error) {
+    if (!current.signal.aborted) status('status', 'Search failed. ' + errorText(error), true);
+  } finally {
+    if (request === current) byId('verify').disabled = false;
+  }
+}
+
+async function readRecorded(id, hash) {
+  const result = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
+  if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
+  const container = byId('recorded');
+  container.hidden = false;
+  container.replaceChildren(verdict(protocolVerdict[result.verdict]));
+  if (result.query) container.append(node('p', result.query));
+  if (result.kind === 'football' && result.home_score !== undefined) {
+    container.append(node('p', `Official score: home ${result.home_score} – ${result.away_score} away`));
+  }
+  (result.sources ?? []).forEach((url, index) => {
+    if (index) container.append(' · ');
+    container.append(sourceLink(index + 1 === result.source ? 'Onchain citation' : 'View source', url));
+  });
+  const page = new URL(location.href);
+  page.search = new URLSearchParams({ case: id });
+  const share = node('a', 'Open shareable record');
+  share.href = page.href;
+  container.append(' · ', share);
+  if (txPattern.test(hash ?? '')) container.append(' · ', sourceLink('View transaction', explorer + hash));
+}
+
+async function track({ hash, id, query }) {
+  const output = 'transaction-status';
+  const label = query ? `“${query}”` : 'This claim';
+  status(output, `Submitted for review: ${label}`, false, hash, 'Verification pending');
+  try {
+    const decided = await client.waitForTransactionReceipt({ hash, waitUntil: 'decided', interval: 3200, retries: 44 });
+    if (!isSuccessful(decided)) {
+      savePending(undefined);
+      status(output, `Verification failed (${decided.lifecycle?.outcome ?? decided.statusName} / ${decided.txExecutionResultName}).`, true, hash);
+      return;
+    }
+    status(output, `Validators accepted ${label}.`, false, hash, 'Awaiting finality');
+    await readRecorded(id, hash);
+    const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
+    savePending(undefined);
+    if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
+      status(output, `The verdict is recorded for ${label}.`, false, hash, 'Finalized');
+    } else {
+      byId('recorded').hidden = true;
+      status(output, `Final transaction outcome (${final.lifecycle?.outcome} / ${final.txExecutionResultName}).`, true, hash);
+    }
+  } catch {
+    status(output, 'Transaction submitted. Check its status again shortly.', true, hash);
+  }
+}
+
+async function record() {
+  if (!activeClaim || !contract || tracking || pending) return;
+  tracking = true;
+  const action = activeClaim;
+  byId('recorded').hidden = true;
+  refreshActions();
+  try {
+    const provider = address ? window.ethereum : await walletProvider();
+    const signer = address;
+    if (!isStudioChain(await provider.request({ method: 'eth_chainId' }))) await switchToStudio(provider);
+    await assertStudioSigner(provider, signer);
+    const writer = createClient({ chain: studionet, account: signer, provider });
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    const id = signer.toLowerCase() + '-' + nonce;
+    const call = { address: contract, functionName: action.method, args: [nonce, ...action.args] };
+    status('transaction-status', 'Estimating StudioNet fees…');
+    const { distribution, feeValue, messageAllocations } = await writer.estimateTransactionFeesForWrite(call);
+    await assertStudioSigner(provider, signer);
+    status('transaction-status', 'Confirm the transaction in your wallet.');
+    const hash = await writer.writeContract({ ...call, fees: { distribution, feeValue, messageAllocations } });
+    savePending({ id, hash, contract, query: action.query });
+    byId('chain').hidden = false;
+    syncResultCard();
+    await track(pending);
+  } catch (error) {
+    status('transaction-status', errorText(error), true);
+  } finally {
+    tracking = false;
+    refreshActions();
+  }
+}
+
+async function initialize() {
+  const response = await fetch('./network.json', { cache: 'no-cache' });
+  if (!response.ok) return;
+  const config = await response.json();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) return;
+  contract = config.address;
+  const saved = JSON.parse(sessionStorage.getItem(records) ?? 'null');
+  if (saved?.contract === contract && txPattern.test(saved.hash) && casePattern.test(saved.id)) {
+    pending = saved;
+    byId('chain').hidden = false;
+    syncResultCard();
+    status('transaction-status', 'A submitted transaction is available to check.', false, pending.hash);
+  }
+  const id = new URLSearchParams(location.search).get('case');
+  if (casePattern.test(id ?? '')) {
+    byId('chain').hidden = false;
+    syncResultCard();
+    await readRecorded(id);
+  }
+  refreshActions();
+}
+
+byId('verify-form').addEventListener('submit', search);
+byId('wallet').addEventListener('click', async () => {
+  try {
+    await walletProvider();
+    status('status', 'Wallet connected to StudioNet.');
+  } catch (error) {
+    status('status', errorText(error), true);
+  }
+});
+byId('record').addEventListener('click', record);
+byId('resume').addEventListener('click', async () => {
+  if (!pending || tracking) return;
+  tracking = true;
+  refreshActions();
+  await track(pending);
+  tracking = false;
+  refreshActions();
+});
+document.querySelectorAll('[data-query]').forEach((button) => {
+  button.addEventListener('click', () => {
+    byId('claim').value = button.dataset.query;
+    if (byId('verify').disabled) void search(new Event('submit', { cancelable: true }));
+    else byId('verify-form').requestSubmit();
+  });
+});
+window.ethereum?.on?.('accountsChanged', (accounts) => {
+  address = walletAddress(accounts);
+  refreshActions();
+});
+refreshActions();
+initialize().catch((error) => status('transaction-status', errorText(error), true));

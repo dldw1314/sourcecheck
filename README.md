@@ -1,0 +1,34 @@
+# Sourcecheck
+
+Sourcecheck finds public evidence for a news claim or question. Enter a sentence in Chinese or English and the app searches for publisher links automatically. It displays a supported, contradicted, or insufficient-evidence result for a claim, or a source-backed brief for an open question.
+
+## Live site
+
+[Open Sourcecheck](https://dldw1314.github.io/sourcecheck/)
+
+GitHub Pages serves the English frontend. The browser uses read-only StudioNet simulations to discover public sources and preview verdicts. Searching requires no wallet, local API, or transaction. Connect a wallet to submit an onchain verification.
+
+## Run locally
+
+From the project directory, serve the bundled frontend.
+
+```sh
+python -m http.server 8770 --bind 127.0.0.1 --directory site/dist
+```
+
+Open [the local preview](http://127.0.0.1:8770/). To rebuild the frontend, run `npm install` and `npm run build` in `site`. The optional Python reference API can be started with `python server.py` after installing `genlayer-py==0.19.0`.
+
+## Try it
+
+1. Search for “NASA Artemis II launched in April 2026” to see automatic web source discovery and a GenLayer preview with a cited publisher.
+2. Search for “Manchester United won 2–1 on 2026-12-05” to check a score against the Premier League's official fixture feed. A query without a date uses the latest completed fixture involving the named team or teams.
+3. Search for “What did Donald Trump post on 2026-12-11?” to see archived public posts, timestamps, and original Truth Social links. Coverage depends on what the archive has captured.
+4. For a claim with eligible sources, select **Verify onchain** from a browser with an Ethereum wallet extension. Switch to StudioNet and approve the estimated-fee transaction. The app checks the consensus outcome, execution result, and final confirmation.
+
+## Evidence and consensus
+
+- `contracts/discovery.py` retrieves public search results, fixture data, and archived posts for the browser. The browser sends public news queries to StudioNet, which requests the relevant search feeds. Without usable evidence, the interface reports insufficient evidence.
+- `site/src/public-lookup.mjs` ranks publishers, parses dated questions, and requests verdict previews. These simulations use an ephemeral SDK account and broadcast no transaction.
+- `contracts/sourcecheck.py` contains the GenVM v0.4 contract. For submitted claims, the contract revisits the supplied sources, checks the evidence and records the result through GenLayer consensus. An open-question brief is available as a preview.
+- `deploy.py` deploys the verifier, while `deploy.py --discovery` deploys the public search adapter. Both update `site/dist/network.json`. Finalized deployment records are in `deployment.json` and `discovery-deployment.json`.
+- `verify_studio.py` runs the three StudioNet write paths with temporary test accounts and checks their finalized receipts. The results are saved in `verification-evidence.json`.
