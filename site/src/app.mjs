@@ -223,7 +223,8 @@ async function search(event) {
 }
 
 async function readRecorded(id, hash) {
-  const result = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
+  const value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
+  const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
   const container = byId('recorded');
   container.hidden = false;
@@ -234,7 +235,7 @@ async function readRecorded(id, hash) {
   }
   (result.sources ?? []).forEach((url, index) => {
     if (index) container.append(' · ');
-    container.append(sourceLink(index + 1 === result.source ? 'Onchain citation' : 'View source', url));
+    container.append(sourceLink(index + 1 === Number(result.source) ? 'Onchain citation' : 'View source', url));
   });
   const page = new URL(location.href);
   page.search = new URLSearchParams({ case: id });

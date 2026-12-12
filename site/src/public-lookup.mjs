@@ -18,7 +18,8 @@ let recentFixtures;
 
 async function simulate(address, functionName, args) {
   simulation ??= createClient({ chain: studionet, account: createAccount() });
-  return simulation.simulateWriteContract({ address, functionName, args, leaderOnly: true });
+  const result = await simulation.simulateWriteContract({ address, functionName, args, leaderOnly: true });
+  return result instanceof Map ? Object.fromEntries(result) : result;
 }
 
 async function discover(compiled, method, args) {
