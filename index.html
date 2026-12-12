@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ed">
+  <meta name="description" content="Enter a news claim or question. Sourcecheck finds public sources and checks the evidence.">
+  <title>Sourcecheck · News Verification</title>
+  <link rel="icon" type="image/png" href="./mark.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell navigation">
+      <a class="brand" href="./" aria-label="Sourcecheck home"><img src="./mark.png" width="39" height="39" alt="">Sourcecheck<span class="brand-caption">News verification</span></a>
+      <div class="network"><span aria-hidden="true"></span> StudioNet</div>
+      <button id="wallet" class="button outline" type="button">Connect wallet</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <h1 id="title">Is this story<br><em>actually true?</em></h1>
+        <p>Enter a news claim or question. Sourcecheck finds public sources and checks what the evidence says.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-sheet art-sheet-back"></div>
+        <div class="art-sheet art-sheet-front"><span></span><span></span><span></span></div>
+        <img src="./mark.png" width="88" height="88" alt="">
+      </div>
+    </section>
+    <section class="search-panel" aria-label="Verify a news claim">
+      <form id="verify-form">
+        <label class="sr-only" for="claim">News claim or question</label>
+        <div class="search-row">
+          <input id="claim" type="search" required minlength="3" maxlength="240" placeholder="Enter a claim or question…" autocomplete="off">
+          <button id="verify" class="button primary" type="submit">Find evidence <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+      <div class="examples" aria-label="Example searches">
+        <span class="examples-label">Try a search</span>
+        <button class="button example" type="button" data-query="Manchester United won 2–1 on 2026-12-05">Did Man United win 2–1?</button>
+        <button class="button example" type="button" data-query="What did Donald Trump post on 2026-12-11?">Trump’s posts on Dec 11</button>
+        <button class="button example" type="button" data-query="NASA Artemis II launched in April 2026">Artemis II launched in April?</button>
+      </div>
+      <p id="status" role="status" class="feedback" hidden></p>
+    </section>
+    <article id="result-card" class="result-card" hidden>
+      <section id="result" aria-label="Search results" aria-live="polite" hidden></section>
+      <section id="chain" class="chain-panel" aria-labelledby="chain-title" hidden>
+        <div class="chain-row">
+          <div>
+            <h2 id="chain-title">Onchain verification</h2>
+            <p class="muted">GenLayer validators recheck the sources and record the verdict publicly on StudioNet.</p>
+          </div>
+          <div class="chain-actions">
+            <button id="record" class="button outline" type="button">Verify onchain</button>
+            <button id="resume" class="button outline" type="button" hidden>Check transaction</button>
+          </div>
+        </div>
+        <p id="transaction-status" role="status" class="feedback" hidden></p>
+        <div id="recorded" class="recorded" hidden></div>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><span>Sourcecheck</span><span>Public-source verification · GenLayer StudioNet</span></footer>
+</body>
+</html>
