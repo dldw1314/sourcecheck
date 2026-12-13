@@ -75,7 +75,15 @@ function officialSources(query) {
 }
 
 async function webLookup(compiled, query, day) {
-  const question = /^(?:what|when|why|who|where|which|how)\b|什么|为何|为什么|怎么回事/i.test(query);
+  const office = query.match(/^(特朗普|川普|唐纳德·特朗普|拜登|乔·拜登|奥巴马|哈里斯|万斯)(?:现在|目前)?(?:是|是不是|是否是|担任)(?:现任)?美国(?:现任)?总统(?:吗|么|嘛)?[？?。]*$/);
+  const names = {特朗普:'Donald Trump',川普:'Donald Trump','唐纳德·特朗普':'Donald Trump',拜登:'Joe Biden','乔·拜登':'Joe Biden',奥巴马:'Barack Obama',哈里斯:'Kamala Harris',万斯:'JD Vance'};
+  if (office) query = names[office[1]] + ' is the current President of the United States';
+  if (/^(?:is .+ (?:the )?(?:current )?(?:us|u\.s\.|american) president|is .+ (?:the )?(?:current )?president of the (?:us|u\.s\.|united states)|.+ is (?:the )?(?:current )?(?:us president|president of the united states))[?.!]*$/i.test(query)) {
+    const claim = query.replace(/[?!.]+$/, '');
+    const urls = ['https://www.usa.gov/presidents', 'https://www.whitehouse.gov/administration/'];
+    return {kind:'web', question:false, chain:[claim,urls,false]};
+  }
+  const question = /^(?:what|when|why|who|where|which|how)\b|什么|是谁|谁是|何时|哪里|为何|为什么|怎么回事/i.test(query);
   const claim = (day ? query.replace(/\byesterday\b|\blast night\b|\btoday\b|\btonight\b|昨天|昨晚|今天|今晚/gi, day) : query)
     .replace(/^(?:is it true that\s+|fact check\s*:?\s*)/i, '').replace(/[?？]+$/, '').trim();
   const search = claim.replace(/^(?:what|when|why|who|where|which|how)\s+(?:did\s+|was\s+|is\s+)?/i, '').trim();
@@ -119,6 +127,7 @@ async function webLookup(compiled, query, day) {
   let verdict = 'unknown';
   let answer;
   let message = 'The search did not find enough suitable evidence. Try adding a date, place, or name.';
+  if (chain && !question) return {kind:"web", question, chain};
   if (chain) {
     try {
       const preview = await simulate(compiled.address, 'verify_web', [crypto.randomUUID().replaceAll('-', ''), ...chain]);

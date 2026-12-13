@@ -1,12 +1,12 @@
 # Sourcecheck
 
-Sourcecheck finds public evidence for a news claim or question. Enter a sentence in Chinese or English and the app searches for publisher links automatically. It displays a supported, contradicted, or insufficient-evidence result for a claim, or a source-backed brief for an open question.
+Sourcecheck finds public evidence for a news claim or question. Enter a sentence in Chinese or English and the app searches for publisher links automatically. It displays a True, False, or Uncertain result for a claim, or a source-backed brief for an open question.
 
 ## Live site
 
 [Open Sourcecheck](https://dldw1314.github.io/sourcecheck/)
 
-GitHub Pages serves the English frontend. The browser uses read-only StudioNet simulations to discover public sources and preview verdicts. Searching requires no wallet, local API, or transaction. Connect a wallet to submit an onchain verification.
+GitHub Pages serves the English frontend. The browser uses read-only StudioNet simulations to discover public sources and preview verdicts. Open questions are free previews. Check claim requests wallet confirmation for eligible claims. The query and result become public, and a StudioNet test-token fee applies even for an uncertain verdict.
 
 ## Run locally
 
@@ -20,10 +20,10 @@ Open [the local preview](http://127.0.0.1:8770/). To rebuild the frontend, run `
 
 ## Try it
 
-1. Search for “NASA Artemis II launched in April 2026” to see automatic web source discovery and a GenLayer preview with a cited publisher.
+1. Search for “NASA Artemis II launched in April 2026” to see automatic web source discovery and a wallet-confirmed GenLayer check.
 2. Search for “Manchester United won 2–1 on 2026-12-05” to check a score against the Premier League's official fixture feed. A query without a date uses the latest completed fixture involving the named team or teams.
 3. Search for “What did Donald Trump post on 2026-12-11?” to see archived public posts, timestamps, and original Truth Social links. Coverage depends on what the archive has captured.
-4. For a claim with eligible sources, select **Verify onchain** from a browser with an Ethereum wallet extension. Switch to StudioNet and approve the estimated-fee transaction. The app checks the consensus outcome, execution result, and final confirmation.
+4. For a claim with eligible sources, select **Check claim** from a browser with an Ethereum wallet extension. Switch to StudioNet and approve the estimated-fee transaction. The app checks the consensus outcome, execution result, and final confirmation.
 
 ## Evidence and consensus
 

@@ -10,14 +10,15 @@ const txPattern = /^0x[0-9a-f]{64}$/i;
 const casePattern = /^0x[0-9a-f]{40}-[0-9a-f]{32}$/;
 const records = 'sourcecheck:pending-v2';
 const labels = {
-  true: ['Supported', 'supported'], false: ['Contradicted', 'contradicted'],
-  unknown: ['Insufficient evidence', 'insufficient'], pending: ['Verification pending', 'insufficient'],
+  true: ['True', 'supported'], false: ['False', 'contradicted'],
+  unknown: ['Uncertain', 'insufficient'], pending: ['Verification pending', 'insufficient'],
   result: ['Official result', 'supported'], posts: ['Public posts', 'supported'], answer: ['Source summary', 'supported'],
 };
 const protocolVerdict = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 let contract;
 let address;
 let connecting = false;
+let searching = false;
 let tracking = false;
 let request;
 let activeClaim;
@@ -77,8 +78,7 @@ function refreshActions() {
   }
   wallet.title = address ? `Disconnect ${address} from Sourcecheck` : '';
   wallet.disabled = connecting || (tracking && !pending);
-  byId('record').disabled = !contract || !activeClaim || Boolean(pending) || connecting || tracking;
-  byId('record').hidden = !activeClaim;
+  byId('verify').disabled = !contract || Boolean(pending) || connecting || tracking || searching;
   byId('resume').hidden = !pending || tracking;
 }
 
@@ -277,6 +277,8 @@ async function search(event) {
   event.preventDefault();
   const query = byId('claim').value.trim();
   if (query.length < 3) return;
+  if (searching || tracking || pending || connecting || !contract) return;
+  searching = true;
   request?.abort();
   const current = new AbortController();
   request = current;
@@ -291,12 +293,21 @@ async function search(event) {
   try {
     const result = await lookupPublic(query, -new Date().getTimezoneOffset());
     if (request !== current) return;
-    renderLookup(result, query);
     status('status', '');
+    const args = result.kind === 'posts' ? result.posts.find(post => post.chain)?.chain : result.chain;
+    if (args && !result.question) {
+      const method = {web:'verify_web', football:'verify_score', posts:'verify_quote'}[result.kind];
+      setAction(method, args, query);
+      await record();
+    } else {
+      renderLookup(result, query);
+      status('status', 'No transaction sent. No StudioNet fee charged.');
+    }
   } catch (error) {
     if (!current.signal.aborted) status('status', 'Search failed. ' + errorText(error), true);
   } finally {
-    if (request === current) byId('verify').disabled = false;
+    searching = false;
+    refreshActions();
   }
 }
 
@@ -308,6 +319,8 @@ async function readRecorded(id, hash) {
   container.hidden = false;
   container.replaceChildren(verdict(protocolVerdict[result.verdict]));
   if (result.query) container.append(node('p', result.query));
+  if (result.verdict === 'INSUFFICIENT') container.append(node('p', 'The available sources could not settle this claim.'));
+  if (result.kind === 'quote' && result.quote) container.append(node('p', result.quote));
   if (result.kind === 'football' && result.home_score !== undefined) {
     container.append(node('p', `Official score: home ${result.home_score} – ${result.away_score} away`));
   }
@@ -335,10 +348,12 @@ async function track({ hash, id, query }) {
       return;
     }
     status(output, `Validators accepted ${label}.`, false, hash, 'Awaiting finality');
-    await readRecorded(id, hash);
+
     const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
     savePending(undefined);
     if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
+      try { await readRecorded(id, hash); }
+      catch { savePending({hash,id,query,contract}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
       status(output, `The verdict is recorded for ${label}.`, false, hash, 'Finalized');
     } else {
       byId('recorded').hidden = true;
@@ -356,6 +371,7 @@ async function record() {
   byId('recorded').hidden = true;
   refreshActions();
   try {
+    status('transaction-status', 'Connect a wallet to verify this public claim on StudioNet.');
     const provider = address ? activeProvider : await walletProvider();
     const signer = address;
     if (!isStudioChain(await provider.request({ method: 'eth_chainId' }))) await switchToStudio(provider);
@@ -416,7 +432,7 @@ byId('wallet').addEventListener('click', async () => {
     status('status', errorText(error), true);
   }
 });
-byId('record').addEventListener('click', record);
+
 byId('resume').addEventListener('click', async () => {
   if (!pending || tracking) return;
   tracking = true;
@@ -428,8 +444,7 @@ byId('resume').addEventListener('click', async () => {
 document.querySelectorAll('[data-query]').forEach((button) => {
   button.addEventListener('click', () => {
     byId('claim').value = button.dataset.query;
-    if (byId('verify').disabled) void search(new Event('submit', { cancelable: true }));
-    else byId('verify-form').requestSubmit();
+    byId('claim').focus();
   });
 });
 

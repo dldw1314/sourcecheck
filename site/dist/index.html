@@ -7,8 +7,8 @@
   <meta name="description" content="Enter a news claim or question. Sourcecheck finds public sources and checks the evidence.">
   <title>Sourcecheck · News Verification</title>
   <link rel="icon" type="image/png" href="./mark.png">
-  <link rel="stylesheet" href="./styles.css?v=en-5">
-  <script type="module" src="./app.js?v=en-5"></script>
+  <link rel="stylesheet" href="./styles.css?v=en-6">
+  <script type="module" src="./app.js?v=en-6"></script>
 </head>
 <body>
   <header class="topbar">
@@ -22,7 +22,7 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <h1 id="title">Is this story<br><em>actually true?</em></h1>
-        <p>Enter a news claim or question. Sourcecheck finds public sources and checks what the evidence says.</p>
+        <p>Check a claim against public sources. GenLayer validators return True, False, or Uncertain.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="art-sheet art-sheet-back"></div>
@@ -35,11 +35,12 @@
         <label class="sr-only" for="claim">News claim or question</label>
         <div class="search-row">
           <input id="claim" type="search" required minlength="3" maxlength="240" placeholder="Enter a claim or question…" autocomplete="off">
-          <button id="verify" class="button primary" type="submit">Find evidence <span aria-hidden="true">→</span></button>
+          <button id="verify" class="button primary" type="submit">Check claim <span aria-hidden="true">→</span></button>
         </div>
+        <p class="muted">Claims and results are public. Confirm the StudioNet test-token fee in your wallet before verification. Open questions are free previews.</p>
       </form>
       <div class="examples" aria-label="Example searches">
-        <span class="examples-label">Try a search</span>
+        <span class="examples-label">Try an example</span>
         <button class="button example" type="button" data-query="Manchester United won 2–1 on 2026-12-05">Did Man United win 2–1?</button>
         <button class="button example" type="button" data-query="What did Donald Trump post on 2026-12-11?">Trump’s posts on Dec 11</button>
         <button class="button example" type="button" data-query="NASA Artemis II launched in April 2026">Artemis II launched in April?</button>
@@ -51,11 +52,10 @@
       <section id="chain" class="chain-panel" aria-labelledby="chain-title" hidden>
         <div class="chain-row">
           <div>
-            <h2 id="chain-title">Onchain verification</h2>
-            <p class="muted">GenLayer validators recheck the sources and record the verdict publicly on StudioNet.</p>
+            <h2 id="chain-title">Verification status</h2>
+            <p class="muted">GenLayer · StudioNet</p>
           </div>
           <div class="chain-actions">
-            <button id="record" class="button outline" type="button">Verify onchain</button>
             <button id="resume" class="button outline" type="button" hidden>Check transaction</button>
           </div>
         </div>
@@ -67,3 +67,4 @@
   <footer class="shell footer"><span>Sourcecheck</span><span>Public-source verification · GenLayer StudioNet</span></footer>
 </body>
 </html>
+
