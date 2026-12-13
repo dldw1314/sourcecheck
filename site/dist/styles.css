@@ -184,3 +184,6 @@ main { padding-bottom: clamp(33px, 7vw, 70px); }
   .hero-art { display: none; }
   .examples-label { width: 100%; }
 }
+
+#wallet:has(small) { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; padding-block: 6px; height: auto; }
+#wallet small { font: 11px/1.2 monospace; }

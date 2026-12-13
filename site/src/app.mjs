@@ -69,9 +69,14 @@ function dateText(value) {
 
 function refreshActions() {
   const wallet = byId('wallet');
-  wallet.textContent = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : 'Connect wallet';
-  wallet.title = address ?? '';
-  wallet.disabled = connecting || tracking;
+  wallet.textContent = address ? 'Disconnect' : 'Connect wallet';
+  if (address) {
+    const account = document.createElement('small');
+    account.textContent = `${address.slice(0, 6)}…${address.slice(-4)}`;
+    wallet.prepend(account);
+  }
+  wallet.title = address ? `Disconnect ${address} from Sourcecheck` : '';
+  wallet.disabled = connecting || (tracking && !pending);
   byId('record').disabled = !contract || !activeClaim || Boolean(pending) || connecting || tracking;
   byId('record').hidden = !activeClaim;
   byId('resume').hidden = !pending || tracking;
@@ -327,6 +332,12 @@ async function initialize() {
 
 byId('verify-form').addEventListener('submit', search);
 byId('wallet').addEventListener('click', async () => {
+  if (address) {
+    address = undefined;
+    refreshActions();
+    status('status', 'Wallet disconnected from Sourcecheck.');
+    return;
+  }
   try {
     await walletProvider();
     status('status', 'Wallet connected to StudioNet.');
@@ -351,7 +362,9 @@ document.querySelectorAll('[data-query]').forEach((button) => {
   });
 });
 window.ethereum?.on?.('accountsChanged', (accounts) => {
+  if (!address) return;
   address = walletAddress(accounts);
+  if (!address) status('status', 'Wallet disconnected from Sourcecheck.');
   refreshActions();
 });
 refreshActions();
