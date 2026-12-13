@@ -82,16 +82,89 @@ function refreshActions() {
   byId('resume').hidden = !pending || tracking;
 }
 
+const wallets = new Map();
+let activeProvider;
+let renderOptions;
+window.addEventListener('eip6963:announceProvider', ({ detail }) => {
+  const { provider, info } = detail ?? {};
+  if (typeof provider?.request !== 'function' || typeof info?.name !== 'string') return;
+  wallets.set(provider, info.name.slice(0, 60));
+  renderOptions?.();
+});
+
+function chooseWallet() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wallet-picker';
+  dialog.innerHTML = '<h2 id="picker-title">Choose a wallet</h2><p>Browser wallets · StudioNet</p><div></div><button class="button outline">Cancel</button>';
+  dialog.setAttribute('aria-labelledby', 'picker-title');
+  document.body.append(dialog);
+  return new Promise((resolve, reject) => {
+    let choice;
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.onclose = () => {
+      renderOptions = undefined;
+      dialog.remove();
+      if (choice) resolve(choice);
+      else reject(new Error('Wallet selection canceled.'));
+    };
+    renderOptions = () => {
+      const list = dialog.querySelector('div');
+      const options = new Map(wallets);
+      const legacy = window.ethereum;
+      const extras = Array.isArray(legacy?.providers) && legacy.providers.length
+        ? legacy.providers : options.size ? [] : [legacy];
+      for (const item of extras) {
+        if (!item?.request || options.has(item)) continue;
+        const name = item.isRabby ? 'Rabby' : item.isCoinbaseWallet ? 'Coinbase Wallet' :
+          item.isOkxWallet ? 'OKX Wallet' : item.isMetaMask ? 'MetaMask' : 'Browser wallet';
+        options.set(item, name);
+      }
+      list.replaceChildren();
+      if (!options.size) list.textContent = 'No wallet detected. Install or enable a browser wallet and reload.';
+      for (const [provider, name] of options) {
+        const button = document.createElement('button');
+        button.className = 'button outline';
+        button.textContent = name;
+        button.onclick = () => { choice = provider; dialog.close(); };
+        list.append(button);
+      }
+    };
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    renderOptions();
+    dialog.showModal();
+  });
+}
+
+function detachWallet() {
+  activeProvider?.removeListener?.('accountsChanged', accountChanged);
+  activeProvider?.removeListener?.('disconnect', disconnected);
+  activeProvider = address = undefined;
+  refreshActions();
+}
+
+function disconnected() {
+  detachWallet();
+  status('status', 'Wallet disconnected from Sourcecheck.');
+}
+
+function accountChanged(accounts) {
+  address = walletAddress(accounts);
+  if (!address) return disconnected();
+  refreshActions();
+}
+
 async function walletProvider() {
-  const provider = window.ethereum;
-  if (!provider?.request) throw new Error('Open this site in a browser with a wallet extension such as MetaMask.');
   connecting = true;
   refreshActions();
   try {
+    const provider = await chooseWallet();
     const selected = walletAddress(await provider.request({ method: 'eth_requestAccounts' }));
     if (!selected) throw new Error('Select an account in your wallet.');
     await switchToStudio(provider);
     await assertStudioSigner(provider, selected);
+    activeProvider = provider;
+    provider.on?.('accountsChanged', accountChanged);
+    provider.on?.('disconnect', disconnected);
     address = selected;
     return provider;
   } finally {
@@ -283,7 +356,7 @@ async function record() {
   byId('recorded').hidden = true;
   refreshActions();
   try {
-    const provider = address ? window.ethereum : await walletProvider();
+    const provider = address ? activeProvider : await walletProvider();
     const signer = address;
     if (!isStudioChain(await provider.request({ method: 'eth_chainId' }))) await switchToStudio(provider);
     await assertStudioSigner(provider, signer);
@@ -333,9 +406,7 @@ async function initialize() {
 byId('verify-form').addEventListener('submit', search);
 byId('wallet').addEventListener('click', async () => {
   if (address) {
-    address = undefined;
-    refreshActions();
-    status('status', 'Wallet disconnected from Sourcecheck.');
+    disconnected();
     return;
   }
   try {
@@ -361,11 +432,6 @@ document.querySelectorAll('[data-query]').forEach((button) => {
     else byId('verify-form').requestSubmit();
   });
 });
-window.ethereum?.on?.('accountsChanged', (accounts) => {
-  if (!address) return;
-  address = walletAddress(accounts);
-  if (!address) status('status', 'Wallet disconnected from Sourcecheck.');
-  refreshActions();
-});
+
 refreshActions();
 initialize().catch((error) => status('transaction-status', errorText(error), true));
