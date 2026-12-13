@@ -187,3 +187,10 @@ main { padding-bottom: clamp(33px, 7vw, 70px); }
 
 #wallet:has(small) { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; padding-block: 6px; height: auto; }
 #wallet small { font: 11px/1.2 monospace; }
+
+.wallet-picker { width:min(380px,92vw); padding:26px; border:1px solid var(--line); border-radius:18px; background:var(--card); color:var(--ink); }
+.wallet-picker::backdrop { background:#251c1766; }
+.wallet-picker p { color:var(--muted); margin:6px 0 20px; }
+.wallet-picker div { display:grid; gap:10px; margin-bottom:18px; }
+.wallet-picker div button { justify-content:space-between; overflow-wrap:anywhere; white-space:normal; height:auto; min-height:46px; }
+.wallet-picker div button::after { content:'→'; color:var(--accent); }
