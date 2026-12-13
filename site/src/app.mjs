@@ -311,29 +311,29 @@ async function search(event) {
   }
 }
 
-async function readRecorded(id, hash) {
+async function readRecorded(id, hash, query) {
   const value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
   const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
   const container = byId('recorded');
   container.hidden = false;
   container.replaceChildren(verdict(protocolVerdict[result.verdict]));
-  if (result.query) container.append(node('p', result.query));
+  if (query || result.query) container.append(node('p', query || result.query));
   if (result.verdict === 'INSUFFICIENT') container.append(node('p', 'The available sources could not settle this claim.'));
   if (result.kind === 'quote' && result.quote) container.append(node('p', result.quote));
   if (result.kind === 'football' && result.home_score !== undefined) {
-    container.append(node('p', `Official score: home ${result.home_score} – ${result.away_score} away`));
+    container.append(node('p', `Final score: Home ${result.home_score} – ${result.away_score} Away`));
   }
   (result.sources ?? []).forEach((url, index) => {
     if (index) container.append(' · ');
-    container.append(sourceLink(index + 1 === Number(result.source) ? 'Onchain citation' : 'View source', url));
+    container.append(sourceLink(index + 1 === Number(result.source) ? 'Cited source' : 'View source', url));
   });
   const page = new URL(location.href);
   page.search = new URLSearchParams({ case: id });
-  const share = node('a', 'Open shareable record');
+  const share = node('a', 'Shareable record');
   share.href = page.href;
   container.append(' · ', share);
-  if (txPattern.test(hash ?? '')) container.append(' · ', sourceLink('View transaction', explorer + hash));
+
 }
 
 async function track({ hash, id, query }) {
@@ -352,9 +352,9 @@ async function track({ hash, id, query }) {
     const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
     savePending(undefined);
     if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
-      try { await readRecorded(id, hash); }
+      try { await readRecorded(id, hash, query); }
       catch { savePending({hash,id,query,contract}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
-      status(output, `The verdict is recorded for ${label}.`, false, hash, 'Finalized');
+      status(output, ' ', false, hash, 'Finalized');
     } else {
       byId('recorded').hidden = true;
       status(output, `Final transaction outcome (${final.lifecycle?.outcome} / ${final.txExecutionResultName}).`, true, hash);

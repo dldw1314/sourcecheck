@@ -194,3 +194,33 @@ main { padding-bottom: clamp(33px, 7vw, 70px); }
 .wallet-picker div { display:grid; gap:10px; margin-bottom:18px; }
 .wallet-picker div button { justify-content:space-between; overflow-wrap:anywhere; white-space:normal; height:auto; min-height:46px; }
 .wallet-picker div button::after { content:'→'; color:var(--accent); }
+
+/* Search guidance and verification receipt */
+.language-tip, .fee-note { font-size: 13px; line-height: 1.55; }
+.language-tip { display:flex; gap:8px; align-items:flex-start; width:fit-content; margin:13px 0 0; padding:8px 12px; color:#684714; background:#faedcf; border-radius:9px; }
+.language-tip svg { flex:none; margin-top:1px; color:#95590d; }
+.language-tip strong { margin-right:5px; }
+.examples { margin-top:18px; }
+.example { font-size:13px; background:var(--card); }
+.example:hover { color:var(--accent); border-color:var(--accent); }
+.fee-note { color:#5f5952; margin:16px 0 0; }
+.fee-note strong { color:#395b55; margin-right:6px; }
+.chain-panel { background:var(--card); padding-block:22px; }
+.recorded { margin:0 0 16px; padding:0 0 18px; border:0; border-bottom:1px solid var(--line); line-height:1.65; }
+.recorded .pill { font:700 26px/1.2 var(--serif); padding:6px 14px; border-radius:9px; gap:10px; }
+.recorded .pill::before { width:9px; height:9px; }
+.recorded p { font-size:17px; margin:10px 0; }
+.recorded a, .feedback a { font-size:13px; font-weight:600; text-underline-offset:4px; }
+.recorded:not([hidden]) ~ .chain-row h2 { display:none; }
+#transaction-status .supported { background:#edf0f2; color:#415568; }
+#transaction-status { margin-top:8px; }
+@media(min-width:760px) {
+  .chain-panel:has(.recorded:not([hidden])) { display:grid; grid-template-columns:auto 1fr; align-items:center; }
+  .recorded { grid-column:1/-1; }
+  .recorded:not([hidden]) ~ #transaction-status { margin:0; text-align:right; }
+}
+@media(max-width:650px) {
+  .language-tip { padding:9px 10px; }
+  .examples-label { flex-basis:100%; }
+  .fee-note { font-size:12px; }
+}

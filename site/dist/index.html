@@ -7,8 +7,8 @@
   <meta name="description" content="Enter a news claim or question. Sourcecheck finds public sources and checks the evidence.">
   <title>Sourcecheck · News Verification</title>
   <link rel="icon" type="image/png" href="./mark.png">
-  <link rel="stylesheet" href="./styles.css?v=en-6">
-  <script type="module" src="./app.js?v=en-6"></script>
+  <link rel="stylesheet" href="./styles.css?v=en-7">
+  <script type="module" src="./app.js?v=en-7"></script>
 </head>
 <body>
   <header class="topbar">
@@ -34,11 +34,13 @@
       <form id="verify-form">
         <label class="sr-only" for="claim">News claim or question</label>
         <div class="search-row">
-          <input id="claim" type="search" required minlength="3" maxlength="240" placeholder="Enter a claim or question…" autocomplete="off">
+          <input id="claim" aria-describedby="language-tip fee-note" type="search" required minlength="3" maxlength="240" placeholder="Enter a claim or question…" autocomplete="off">
           <button id="verify" class="button primary" type="submit">Check claim <span aria-hidden="true">→</span></button>
         </div>
-        <p class="muted"><strong>Tip:</strong> Asking in English may improve accuracy, especially for English-language sources.</p>
-        <p class="muted">Claims and results are public. Confirm the StudioNet test-token fee in your wallet before verification. Open questions are free previews.</p>
+        <p class="language-tip" id="language-tip">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4M12 17v-6l-2-2m2 2 2-2"/></svg>
+          <span><strong>Tip</strong> Asking in English may improve accuracy when sources are in English.</span>
+        </p>
       </form>
       <div class="examples" aria-label="Example searches">
         <span class="examples-label">Try an example</span>
@@ -46,14 +48,16 @@
         <button class="button example" type="button" data-query="What did Donald Trump post on 2026-12-11?">Trump’s posts on Dec 11</button>
         <button class="button example" type="button" data-query="NASA Artemis II launched in April 2026">Artemis II launched in April?</button>
       </div>
+      <p id="fee-note" class="fee-note"><strong>StudioNet</strong> Claims and results are public. Confirm the test-token fee in your wallet. Open questions are free.</p>
       <p id="status" role="status" class="feedback" hidden></p>
     </section>
     <article id="result-card" class="result-card" hidden>
       <section id="result" aria-label="Search results" aria-live="polite" hidden></section>
       <section id="chain" class="chain-panel" aria-labelledby="chain-title" hidden>
+        <div id="recorded" class="recorded" aria-live="polite" hidden></div>
         <div class="chain-row">
           <div>
-            <h2 id="chain-title">Verification status</h2>
+            <h2 id="chain-title">Verification</h2>
             <p class="muted">GenLayer · StudioNet</p>
           </div>
           <div class="chain-actions">
@@ -61,7 +65,6 @@
           </div>
         </div>
         <p id="transaction-status" role="status" class="feedback" hidden></p>
-        <div id="recorded" class="recorded" hidden></div>
       </section>
     </article>
   </main>
