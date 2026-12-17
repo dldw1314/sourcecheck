@@ -280,12 +280,6 @@ async function search(event) {
   const query = byId('claim').value.trim();
   if (query.length < 3) return;
   if (searching || tracking || pending || connecting || !contract) return;
-  const issue = warning(query);
-  if (issue) {
-    byId('result-card').hidden = true;
-    status('status', issue + ' No transaction sent.', true);
-    return;
-  }
   searching = true;
   byId('claim').readOnly = true;
   request?.abort();
@@ -297,17 +291,36 @@ async function search(event) {
     status('transaction-status', '');
   }
   setAction(null, null);
-  status('status', 'Finding public sources and checking the evidence…');
+  status('status', 'Checking wallet connection…');
   byId('verify').disabled = true;
   try {
+    if (!address) await walletProvider();
+    const owner = address;
+    const provider = activeProvider;
+    const checkSession = () => {
+      if (!owner || owner !== address || provider !== activeProvider) {
+        throw new Error('Wallet changed. Please check the claim again.');
+      }
+    };
+    await switchToStudio(provider);
+    await assertStudioSigner(provider, owner);
+    checkSession();
+    const issue = warning(query);
+    if (issue) {
+      status('status', issue + ' No transaction sent.', true);
+      return;
+    }
+    status('status', 'Finding public sources and checking the evidence…');
     const result = await lookupPublic(query, -new Date().getTimezoneOffset());
     if (request !== current) return;
+    checkSession();
     status('status', '');
     const args = result.kind === 'posts' ? result.posts.find(post => post.chain)?.chain : result.chain;
     if (args && !result.question) {
       const method = {web:'verify_web', football:'verify_score', posts:'verify_quote'}[result.kind];
       status('status', 'Checking evidence before requesting a wallet signature…');
       const review = await preview(contract, method, args);
+      checkSession();
       status('status', '');
       if (!review.ok) {
         renderLookup({kind:'web',verdict:'unknown',sources:[],message:review.message}, query);
@@ -413,7 +426,7 @@ async function record() {
   refreshActions();
   try {
     status('transaction-status', 'Connect a wallet to verify this public claim on StudioNet.');
-    const provider = address ? activeProvider : await walletProvider();
+    const provider = activeProvider;
     const signer = address;
     if (!isStudioChain(await provider.request({ method: 'eth_chainId' }))) await switchToStudio(provider);
     await assertStudioSigner(provider, signer);
@@ -424,7 +437,8 @@ async function record() {
     status('transaction-status', 'Estimating StudioNet fees…');
     const { distribution, feeValue, messageAllocations } = await writer.estimateTransactionFeesForWrite(call);
     await assertStudioSigner(provider, signer);
-    status('transaction-status', 'Confirm the transaction in your wallet.');
+    if (provider !== activeProvider || signer !== address) throw new Error('Wallet changed. Please retry.');
+    status('transaction-status', 'Confirm the StudioNet network fee in your wallet. No platform fee.');
     const hash = await writer.writeContract({ ...call, fees: { distribution, feeValue, messageAllocations } });
     savePending({ id, hash, contract, query: action.query });
     byId('chain').hidden = false;

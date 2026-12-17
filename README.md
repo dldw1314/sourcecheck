@@ -6,7 +6,7 @@ Sourcecheck finds public evidence for a news claim or question. Enter a sentence
 
 [Open Sourcecheck](https://dldw1314.github.io/sourcecheck/)
 
-GitHub Pages serves the English frontend. The browser uses read-only StudioNet simulations to discover public sources and preview verdicts. Open questions are free previews. Check claim requests wallet confirmation for eligible claims. The query and result become public, and a StudioNet test-token fee applies even for an uncertain verdict.
+GitHub Pages serves the English frontend. The browser uses read-only StudioNet simulations to discover public sources and preview verdicts. Check claim requires a connected StudioNet wallet before lookup. Connecting and previews are free. No platform fee is collected. Shared records remain public without a wallet. Check claim requests wallet confirmation for eligible claims. The query and result become public, and a StudioNet test-token fee applies even for an uncertain verdict.
 
 ## Run locally
 
@@ -39,9 +39,9 @@ Run `node --test site/tests/fixture.test.mjs` from the repository root. No walle
 
 Finalized and shared views reconstruct the proposition from get_case. Historical cases retain their actual league scope. Labels fall back to stored team IDs when matching team metadata cannot be recovered. The old finalized receipt in verification-evidence.json predates this browser change.
 
-## Before a wallet request
+## Before a transaction request
 
-For web claims the browser simulates each selected source separately on StudioNet. With two publishers it also checks the combined result. Conflicts, failed checks, invalid citations or no decisive evidence stop the wallet flow. A single decisive source may suffice. Domain grouping cannot establish independent reporting. A preview is not a finalized verdict and a later transaction may still cost test tokens or return Uncertain.
+For web claims the browser simulates each selected source separately on StudioNet. With two publishers it also checks the combined result. Conflicts, failed checks, invalid citations or no decisive evidence stop the transaction request. A single decisive source may suffice. Domain grouping cannot establish independent reporting. A preview is not a finalized verdict and a later transaction may still cost test tokens or return Uncertain.
 
 Input checks cover common predictions, subjective phrasing, ambiguous dates and pronouns, and some instruction-like text. Current claims exclude obviously older year/month URL paths. These heuristics cannot guarantee identity, freshness or immunity to prompt injection. Open questions remain previews. The archive shortcut accepts dated Trump post lookups or exact dated quotes only.
 
