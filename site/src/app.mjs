@@ -308,8 +308,15 @@ async function search(event) {
     checkSession();
     const notice = unsupported(query);
     if (notice) {
-      status('status', notice + ' No transaction sent.');
-      byId('status').classList.add('unsupported');
+      const panel = byId('status');
+      const [title, ...details] = notice.split('. ');
+      status('status', title);
+      panel.classList.add('unsupported');
+      const icon = node('span', 'i', 'notice-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      const copy = node('span', '', 'notice-copy');
+      copy.append(node('strong', title), node('span', details.join('. ')));
+      panel.replaceChildren(icon, copy, node('span', 'No transaction sent', 'notice-badge'));
       return;
     }
     const issue = warning(query);
@@ -482,6 +489,10 @@ async function initialize() {
   refreshActions();
 }
 
+function clearNotice() {
+  if (byId('status').classList.contains('unsupported')) status('status', '');
+}
+byId('claim').addEventListener('input', clearNotice);
 byId('verify-form').addEventListener('submit', search);
 byId('wallet').addEventListener('click', async () => {
   if (address) {
@@ -507,6 +518,7 @@ byId('resume').addEventListener('click', async () => {
 document.querySelectorAll('[data-query]').forEach((button) => {
   button.addEventListener('click', () => {
     if (searching || tracking) return;
+    clearNotice();
     byId('claim').value = button.dataset.query;
     byId('claim').focus();
   });
