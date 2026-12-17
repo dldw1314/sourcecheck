@@ -38,3 +38,11 @@ Open [the local preview](http://127.0.0.1:8770/). To rebuild the frontend, run `
 Run `node --test site/tests/fixture.test.mjs` from the repository root. No wallet or RPC required. The fixtures are synthetic. Only a full match to the score grammar in [fixture.mjs](site/src/fixture.mjs) can call verify_score. The browser never substitutes a league fixture for a cup claim. Unsupported formats are declined or routed to general verification. A missing date, unmatched opponent, ambiguous fixture or unfinished match cannot trigger the league write.
 
 Finalized and shared views reconstruct the proposition from get_case. Historical cases retain their actual league scope. Labels fall back to stored team IDs when matching team metadata cannot be recovered. The old finalized receipt in verification-evidence.json predates this browser change.
+
+## Before a wallet request
+
+For web claims the browser simulates each selected source separately on StudioNet. With two publishers it also checks the combined result. Conflicts, failed checks, invalid citations or no decisive evidence stop the wallet flow. A single decisive source may suffice. Domain grouping cannot establish independent reporting. A preview is not a finalized verdict and a later transaction may still cost test tokens or return Uncertain.
+
+Input checks cover common predictions, subjective phrasing, ambiguous dates and pronouns, and some instruction-like text. Current claims exclude obviously older year/month URL paths. These heuristics cannot guarantee identity, freshness or immunity to prompt injection. Open questions remain previews. The archive shortcut accepts dated Trump post lookups or exact dated quotes only.
+
+Run `node --test site/tests/*.test.mjs` for the offline suite. The tests use synthetic evidence and do not sign transactions. Pending receipts can be checked again after a reload in the same tab when session storage is available.

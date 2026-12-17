@@ -1,10 +1,13 @@
+import { archiveIntent, publisher, preflight, eligibleUrl } from './checks.mjs';
 import { createAccount, createClient } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 
 const archive = 'https://www.trumpstruth.org';
 const profile = 'https://truthsocial.com/@realDonaldTrump';
-const fixtureFeed = 'https://fantasy.premierleague.com/api/fixtures/';
-const supportedHost = /(?:^|\.)(?:gov|gov\.uk|edu|europa\.eu|un\.org|who\.int|esa\.int|oecd\.org|worldbank\.org|bbc\.com|bbc\.co\.uk|apnews\.com|reuters\.com|theguardian\.com|cnn\.com|abcnews\.com|abcnews\.go\.com|cnbc\.com|aljazeera\.com|dw\.com|france24\.com|npr\.org|cbc\.ca|nature\.com|science\.org|scientificamerican\.com|space\.com|arstechnica\.com|nodejs\.org|python\.org|rust-lang\.org|premierleague\.com|fifa\.com|uefa\.com|espn\.com|apple\.com|microsoft\.com|google\.com|openai\.com|news\.cn|xinhuanet\.com|people\.com\.cn|cctv\.com|chinanews\.com\.cn|techpaper\.cn|thepaper\.cn|caixin\.com|scmp\.com)$/i;
+export async function preview(address,method,args) {
+  return preflight(method,args,(name,values)=>simulate(address,name,[crypto.randomUUID().replaceAll('-', ''),...values]));
+}
+const supportedHost = /(?:^|\.)(?:gov|gov\.uk|edu|europa\.eu|un\.org|who\.int|esa\.int|oecd\.org|worldbank\.org|bbc\.com|bbc\.co\.uk|apnews\.com|reuters\.com|theguardian\.com|cnn\.com|abcnews\.com|abcnews\.go\.com|cnbc\.com|aljazeera\.com|dw\.com|france24\.com|npr\.org|cbc\.ca|nature\.com|science\.org|scientificamerican\.com|space\.com|arstechnica\.com|nodejs\.org|python\.org|rust-lang\.org|premierleague\.com|fifa\.com|uefa\.com|espn\.com|apple\.com|microsoft\.com|google\.com|openai\.com|news\.cn|xinhuanet\.com|people\.com\.cn|cctv\.com|chinanews\.com\.cn|thepaper\.cn|caixin\.com|scmp\.com)$/i;
 const verdicts = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 const millisPerDay = 86400000;
 let network;
@@ -100,7 +103,7 @@ async function webLookup(compiled, query, day) {
     if (feed.status !== 'fulfilled') continue;
     for (const [title, raw] of feed.value) {
       const url = publishedUrl(raw);
-      if (!url || !title.trim() || found.has(url)) continue;
+      if (!url || !eligibleUrl(url,query) || !title.trim() || found.has(url)) continue;
       const parsed = new URL(url);
       const matches = [...terms(title + ' ' + url)].filter((word) => wanted.has(word)).length;
       if (!matches) continue;
@@ -112,11 +115,14 @@ async function webLookup(compiled, query, day) {
   const sources = [...found.values()].sort((a, b) => b.score - a.score);
   const chosen = [];
   for (const source of sources) {
-    if (supportedHost.test(source.publisher) && !chosen.some((item) => item.publisher === source.publisher)) chosen.push(source);
+    if (supportedHost.test(source.publisher) && !chosen.some((item) => publisher(item.url) === publisher(source.url))) chosen.push(source);
     if (chosen.length === 2) break;
   }
   const officialUrls = official.map(([, url]) => url);
-  const urls = officialUrls.length ? officialUrls : chosen.map((source) => source.url);
+  const urls = [...officialUrls];
+  for (const {url} of chosen) {
+    if (urls.length<2 && !urls.some(ref=>publisher(ref)===publisher(url))) urls.push(url);
+  }
   const chain = urls.length ? [claim, urls, question] : null;
   const display = [...chosen, ...sources.filter((source) => !chosen.includes(source))].slice(0, 8);
   let verdict = 'unknown';
@@ -176,9 +182,7 @@ export async function lookupPublic(query, offset) {
   network ??= fetch('./network.json').then((response) => response.json());
   const compiled = await network;
   const day = explicitDay(query, offset);
-  const postQuery = /\b(?:donald )?trump\b|特朗普|川普/i.test(query)
-    && /\b(?:post|posted|posts|truth social)\b|发文|发了/i.test(query);
-  if (postQuery) {
+  if (archiveIntent(query)) {
     try {
       return await postsLookup(compiled, query, day, offset);
     } catch {

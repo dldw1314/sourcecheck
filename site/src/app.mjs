@@ -2,7 +2,8 @@ import { createClient, isSuccessful } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
 import { proposition } from './fixture.mjs';
-import { lookupPublic, fixtureData } from './public-lookup.mjs';
+import { warning, restore } from './checks.mjs';
+import { lookupPublic, fixtureData, preview } from './public-lookup.mjs';
 
 const client = createClient({ chain: studionet });
 const explorer = 'https://explorer-studio.genlayer.com/transactions/';
@@ -279,7 +280,14 @@ async function search(event) {
   const query = byId('claim').value.trim();
   if (query.length < 3) return;
   if (searching || tracking || pending || connecting || !contract) return;
+  const issue = warning(query);
+  if (issue) {
+    byId('result-card').hidden = true;
+    status('status', issue + ' No transaction sent.', true);
+    return;
+  }
   searching = true;
+  byId('claim').readOnly = true;
   request?.abort();
   const current = new AbortController();
   request = current;
@@ -298,6 +306,28 @@ async function search(event) {
     const args = result.kind === 'posts' ? result.posts.find(post => post.chain)?.chain : result.chain;
     if (args && !result.question) {
       const method = {web:'verify_web', football:'verify_score', posts:'verify_quote'}[result.kind];
+      status('status', 'Checking evidence before requesting a wallet signature…');
+      const review = await preview(contract, method, args);
+      status('status', '');
+      if (!review.ok) {
+        renderLookup({kind:'web',verdict:'unknown',sources:[],message:review.message}, query);
+        status('status', 'No transaction sent. No StudioNet fee charged.');
+      }
+      if (review.checks.length) {
+        const panel = byId('result');
+        panel.hidden = false;
+        const details = node('details','','result-body');
+        details.open = !review.ok;
+        details.append(node('summary', 'Source preview · ' + review.checks.length + ' checked before signing'));
+        for (const check of review.checks) {
+          const row = node('p','','meta');
+          row.append(sourceLink(new URL(check.url).hostname,check.url), ' · ' + check.label);
+          details.append(row);
+        }
+        if (review.ok) panel.replaceChildren(details);
+        else panel.append(details);
+      }
+      if (!review.ok) return;
       setAction(method, args, query);
       await record();
     } else {
@@ -307,6 +337,7 @@ async function search(event) {
   } catch (error) {
     if (!current.signal.aborted) status('status', 'Search failed. ' + errorText(error), true);
   } finally {
+    byId('claim').readOnly = false;
     searching = false;
     refreshActions();
   }
@@ -325,13 +356,16 @@ async function readRecorded(id) {
     fixtureData().then(data => { verified.textContent = 'Verified claim: ' + proposition(result, data); }).catch(() => {});
   }
   if (result.verdict === 'INSUFFICIENT') container.append(node('p', 'The available sources could not settle this claim.'));
-  if (result.kind === 'quote' && result.quote) container.append(node('p', result.quote));
+  if (result.kind === 'quote') container.append(node('p', 'Checks the quoted text in the linked archived post only.'));
+  if (result.kind === 'web' && result.verdict !== 'INSUFFICIENT') {
+    container.append(node('p', result.verdict === 'SUPPORTED' ? 'The cited page supports this claim.' : 'The cited page contradicts this claim.', 'muted'));
+  }
   if (result.kind === 'football' && result.home_score !== undefined) {
     container.append(node('p', `Final score: Home ${result.home_score} – ${result.away_score} Away`));
   }
   (result.sources ?? []).forEach((url, index) => {
     if (index) container.append(' · ');
-    container.append(sourceLink(index + 1 === Number(result.source) ? 'Cited source' : 'View source', url));
+    container.append(sourceLink((index + 1 === Number(result.source) ? 'Cited source · ' : 'Source · ') + new URL(url).hostname, url));
   });
   const page = new URL(location.href);
   page.search = new URLSearchParams({ case: id });
@@ -355,13 +389,15 @@ async function track({ hash, id, query }) {
     status(output, `Validators accepted ${label}.`, false, hash, 'Awaiting finality');
 
     const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
-    savePending(undefined);
+    if (final.lifecycle?.state !== 'finalized') throw new Error('Still pending');
     if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
       try { await readRecorded(id); }
       catch { savePending({hash,id,query,contract}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
+      savePending(undefined);
       status(output, ' ', false, hash, 'Finalized');
     } else {
       byId('recorded').hidden = true;
+      savePending(undefined);
       status(output, `Final transaction outcome (${final.lifecycle?.outcome} / ${final.txExecutionResultName}).`, true, hash);
     }
   } catch {
@@ -408,7 +444,8 @@ async function initialize() {
   const config = await response.json();
   if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) return;
   contract = config.address;
-  const saved = JSON.parse(sessionStorage.getItem(records) ?? 'null');
+  let saved;
+  try { saved = restore(sessionStorage,records,contract); } catch { /* Restricted browser storage. */ }
   if (saved?.contract === contract && txPattern.test(saved.hash) && casePattern.test(saved.id)) {
     pending = saved;
     byId('chain').hidden = false;
@@ -416,10 +453,10 @@ async function initialize() {
     status('transaction-status', 'A submitted transaction is available to check.', false, pending.hash);
   }
   const id = new URLSearchParams(location.search).get('case');
-  if (casePattern.test(id ?? '')) {
+  if (!pending && casePattern.test(id ?? '')) {
     byId('chain').hidden = false;
     syncResultCard();
-    await readRecorded(id);
+    try { await readRecorded(id); } catch (error) { status('transaction-status',errorText(error),true); }
   }
   refreshActions();
 }
@@ -448,6 +485,7 @@ byId('resume').addEventListener('click', async () => {
 });
 document.querySelectorAll('[data-query]').forEach((button) => {
   button.addEventListener('click', () => {
+    if (searching || tracking) return;
     byId('claim').value = button.dataset.query;
     byId('claim').focus();
   });
