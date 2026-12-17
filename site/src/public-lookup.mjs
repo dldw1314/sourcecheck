@@ -7,14 +7,9 @@ const fixtureFeed = 'https://fantasy.premierleague.com/api/fixtures/';
 const supportedHost = /(?:^|\.)(?:gov|gov\.uk|edu|europa\.eu|un\.org|who\.int|esa\.int|oecd\.org|worldbank\.org|bbc\.com|bbc\.co\.uk|apnews\.com|reuters\.com|theguardian\.com|cnn\.com|abcnews\.com|abcnews\.go\.com|cnbc\.com|aljazeera\.com|dw\.com|france24\.com|npr\.org|cbc\.ca|nature\.com|science\.org|scientificamerican\.com|space\.com|arstechnica\.com|nodejs\.org|python\.org|rust-lang\.org|premierleague\.com|fifa\.com|uefa\.com|espn\.com|apple\.com|microsoft\.com|google\.com|openai\.com|news\.cn|xinhuanet\.com|people\.com\.cn|cctv\.com|chinanews\.com\.cn|techpaper\.cn|thepaper\.cn|caixin\.com|scmp\.com)$/i;
 const verdicts = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 const millisPerDay = 86400000;
-const aliases = {
-  arsenal: ['阿森纳'], liverpool: ['利物浦'], chelsea: ['切尔西'], 'man utd': ['manchester united', 'man united', '曼联'],
-  'man city': ['manchester city', '曼城'], spurs: ['tottenham', '热刺'], newcastle: ['纽卡斯尔'],
-  'coventry city': ['coventry', '考文垂'], 'aston villa': ['维拉'], 'crystal palace': ['水晶宫'],
-};
 let network;
 let simulation;
-let recentFixtures;
+import { fixtureRoute, matchFixture } from './fixture.mjs';
 
 async function simulate(address, functionName, args) {
   simulation ??= createClient({ chain: studionet, account: createAccount() });
@@ -144,49 +139,9 @@ async function webLookup(compiled, query, day) {
   return { kind: 'web', verdict, message, answer, question, sources: display, chain };
 }
 
-async function footballLookup(compiled, query, day, offset) {
-  recentFixtures ??= discover(compiled, 'football', []).catch((error) => {
-    recentFixtures = undefined;
-    throw error;
-  });
-  const { teams, fixtures } = await recentFixtures;
-  const text = normalize(query);
-  const included = teams.flatMap(([id, name, short]) => {
-    const candidates = [name.toLowerCase(), short.toLowerCase(), ...aliases[name.toLowerCase()] ?? []];
-    const positions = candidates.map((alias) => {
-      if (/[^\x00-\x7F]/.test(alias)) return text.indexOf(alias);
-      return text.search(new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'));
-    }).filter((position) => position >= 0);
-    return positions.length ? [{ id, position: Math.min(...positions) }] : [];
-  }).sort((a, b) => a.position - b.position);
-  if (!included.length || included.length > 2) return null;
-  const match = fixtures.filter(([, , , home, away, kickoff, , , finished]) => kickoff
-    && included.every(({ id }) => id === home || id === away)
-    && (day ? [dateKey(Date.parse(kickoff), offset), kickoff.slice(0, 10)].includes(day) : finished && Date.parse(kickoff) <= Date.now()))
-    .sort((a, b) => Date.parse(b[5]) - Date.parse(a[5]))[0];
-  if (!match) return null;
-  const [round, id, code, home, away, kickoff, homeScore, awayScore, finished] = match;
-  const completed = finished && homeScore !== null && awayScore !== null;
-  const score = query.replace(/\b20\d\d-\d\d-\d\d\b/g, '').match(/(?<!\d)(\d{1,2})\s*[-:–比]\s*(\d{1,2})(?!\d)/);
-  const stated = score ? score.slice(1).map(Number) : [];
-  const won = /\b(?:won|beat|win)\b|赢了|战胜/i.test(query);
-  const lost = /\b(?:lost|lose)\b|输了|不敌/i.test(query);
-  const draw = /\b(?:drew|draw)\b|战平/i.test(query);
-  const outcome = won ? 2 : lost ? 0 : draw ? 1 : 3;
-  const team = included[0].id;
-  const [a, b] = team === home ? [homeScore, awayScore] : [awayScore, homeScore];
-  const actual = Math.sign(a - b) + 1;
-  const isClaim = completed && (score || outcome !== 3);
-  const agrees = (!score || (a === stated[0] && b === stated[1])) && (outcome === 3 || outcome === actual);
-  return {
-    kind: 'football', verdict: !completed ? 'unknown' : isClaim ? String(agrees) : 'result',
-    home: teams.find(([key]) => key === home)[1], away: teams.find(([key]) => key === away)[1],
-    homeScore: completed ? homeScore : null, awayScore: completed ? awayScore : null,
-    kickoff, round, source: round ? `${fixtureFeed}?event=${round}` : fixtureFeed,
-    chain: isClaim && round ? [round, id, code, team, kickoff, stated, outcome] : null,
-    message: !completed ? 'An official full-time score is not available yet.'
-      : day ? 'Matched to the date in your search.' : 'Using the most recent completed Premier League match for the teams in your search.',
-  };
+export async function fixtureData() {
+  network ??= fetch('./network.json').then(response => response.json());
+  return discover(await network, 'football', []);
 }
 
 async function postsLookup(compiled, query, day, offset) {
@@ -230,15 +185,14 @@ export async function lookupPublic(query, offset) {
       // Use general web sources if the archive is temporarily unavailable.
     }
   }
-  const football = /premier league|manchester united|man united|man utd|曼联|英超/i.test(query)
-    && /\b(?:won|win|lost|drew|score|result|beat)\b|比分|赢了|输了|\d\s*[-:–比]\s*\d/i.test(query);
-  if (football) {
-    try {
-      const result = await footballLookup(compiled, query, day, offset);
+  const route = fixtureRoute(query);
+  if (route !== 'web') {
+    if (route === 'league') {
+      const result = matchFixture(query, await fixtureData());
       if (result) return result;
-    } catch {
-      // General search remains available when the fixture feed cannot be read.
     }
+    return {kind:'football', verdict:'unknown', chain:null,
+      message:'No exact supported fixture. Use Premier League: Team A vs Team B 2–1 on YYYY-MM-DD (UTC). Only completed matches can be recorded.'};
   }
   return webLookup(compiled, query, day);
 }

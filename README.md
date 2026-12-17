@@ -21,7 +21,7 @@ Open [the local preview](http://127.0.0.1:8770/). To rebuild the frontend, run `
 ## Try it
 
 1. Search for “NASA Artemis II launched in April 2026” to see automatic web source discovery and a wallet-confirmed GenLayer check.
-2. Search for “Manchester United won 2–1 on 2026-12-05” to check a score against the Premier League's official fixture feed. A query without a date uses the latest completed fixture involving the named team or teams.
+2. Search for “Premier League: Manchester United vs Coventry City 2–1 on 2026-12-05” to check a score against the Premier League's official fixture feed. The score route requires an explicit Premier League label, both teams, a score in first-team order and an exact UTC date. No latest-match fallback.
 3. Search for “What did Donald Trump post on 2026-12-11?” to see archived public posts, timestamps, and original Truth Social links. Coverage depends on what the archive has captured.
 4. For a claim with eligible sources, select **Check claim** from a browser with an Ethereum wallet extension. Switch to StudioNet and approve the estimated-fee transaction. The app checks the consensus outcome, execution result, and final confirmation.
 
@@ -32,3 +32,9 @@ Open [the local preview](http://127.0.0.1:8770/). To rebuild the frontend, run `
 - `contracts/sourcecheck.py` contains the GenVM v0.4 contract. For submitted claims, the contract revisits the supplied sources, checks the evidence and records the result through GenLayer consensus. An open-question brief is available as a preview.
 - `deploy.py` deploys the verifier, while `deploy.py --discovery` deploys the public search adapter. Both update `site/dist/network.json`. Finalized deployment records are in `deployment.json` and `discovery-deployment.json`.
 - `verify_studio.py` runs the three StudioNet write paths with temporary test accounts and checks their finalized receipts. The results are saved in `verification-evidence.json`.
+
+## Fixture scope regression checks
+
+Run `node --test site/tests/fixture.test.mjs` from the repository root. No wallet or RPC required. The fixtures are synthetic. Only a full match to the score grammar in [fixture.mjs](site/src/fixture.mjs) can call verify_score. The browser never substitutes a league fixture for a cup claim. Unsupported formats are declined or routed to general verification. A missing date, unmatched opponent, ambiguous fixture or unfinished match cannot trigger the league write.
+
+Finalized and shared views reconstruct the proposition from get_case. Historical cases retain their actual league scope. Labels fall back to stored team IDs when matching team metadata cannot be recovered. The old finalized receipt in verification-evidence.json predates this browser change.

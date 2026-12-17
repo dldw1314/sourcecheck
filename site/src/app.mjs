@@ -1,7 +1,8 @@
 import { createClient, isSuccessful } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
-import { lookupPublic } from './public-lookup.mjs';
+import { proposition } from './fixture.mjs';
+import { lookupPublic, fixtureData } from './public-lookup.mjs';
 
 const client = createClient({ chain: studionet });
 const explorer = 'https://explorer-studio.genlayer.com/transactions/';
@@ -311,14 +312,18 @@ async function search(event) {
   }
 }
 
-async function readRecorded(id, hash, query) {
+async function readRecorded(id) {
   const value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
   const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
   const container = byId('recorded');
   container.hidden = false;
   container.replaceChildren(verdict(protocolVerdict[result.verdict]));
-  if (query || result.query) container.append(node('p', query || result.query));
+  const verified = node('p', 'Verified claim: ' + proposition(result));
+  container.append(verified);
+  if (result.kind === 'football' && result.kickoff) {
+    fixtureData().then(data => { verified.textContent = 'Verified claim: ' + proposition(result, data); }).catch(() => {});
+  }
   if (result.verdict === 'INSUFFICIENT') container.append(node('p', 'The available sources could not settle this claim.'));
   if (result.kind === 'quote' && result.quote) container.append(node('p', result.quote));
   if (result.kind === 'football' && result.home_score !== undefined) {
@@ -338,7 +343,7 @@ async function readRecorded(id, hash, query) {
 
 async function track({ hash, id, query }) {
   const output = 'transaction-status';
-  const label = query ? `“${query}”` : 'This claim';
+  const label = 'the submitted proposition';
   status(output, `Submitted for review: ${label}`, false, hash, 'Verification pending');
   try {
     const decided = await client.waitForTransactionReceipt({ hash, waitUntil: 'decided', interval: 3200, retries: 44 });
@@ -352,7 +357,7 @@ async function track({ hash, id, query }) {
     const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
     savePending(undefined);
     if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
-      try { await readRecorded(id, hash, query); }
+      try { await readRecorded(id); }
       catch { savePending({hash,id,query,contract}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
       status(output, ' ', false, hash, 'Finalized');
     } else {
