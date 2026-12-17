@@ -224,3 +224,4 @@ main { padding-bottom: clamp(33px, 7vw, 70px); }
   .examples-label { flex-basis:100%; }
   .fee-note { font-size:12px; }
 }
+.feedback.unsupported { padding:12px 16px; border-radius:10px; background:#faedcf; color:#684714; font-size:14px; border-left:3px solid #b67924; }
