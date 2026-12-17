@@ -36,3 +36,8 @@ test('older dated URL excluded for current claims only',()=>{
  assert.equal(eligibleUrl(u,'minister in June 2024',2026),true);
 });
 test('invalid source format',()=>assert.equal(eligibleUrl('https://www.bbc.com/x#fragment','claim'),false));
+import {unsupported} from '../src/checks.mjs';
+for (const q of ['今天天气是晴天吗','Is it sunny in Shanghai today?', '今天北京下雨了吗','FA Cup: Man Utd vs Arsenal 2–1','欧冠曼联赢了吗'])
+  test('show unsupported notice: '+q,()=>assert.match(unsupported(q),/supported yet/));
+for (const q of ['NASA launched a weather satellite in 2024','Premier League: Manchester United vs Coventry City 2–1 on 2026-12-05'])
+  test('keep factual check: '+q,()=>assert.equal(unsupported(q),''));

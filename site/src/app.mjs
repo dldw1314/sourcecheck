@@ -2,7 +2,7 @@ import { createClient, isSuccessful } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
 import { proposition } from './fixture.mjs';
-import { warning, restore } from './checks.mjs';
+import { warning, restore, unsupported } from './checks.mjs';
 import { lookupPublic, fixtureData, preview } from './public-lookup.mjs';
 
 const client = createClient({ chain: studionet });
@@ -50,6 +50,7 @@ function sourceLink(label, href) {
 
 function status(target, message, error = false, hash, stage) {
   const element = byId(target);
+  element.classList.remove('unsupported');
   element.replaceChildren();
   if (stage) {
     const style = stage === 'Finalized' ? 'supported' : 'insufficient';
@@ -305,6 +306,12 @@ async function search(event) {
     await switchToStudio(provider);
     await assertStudioSigner(provider, owner);
     checkSession();
+    const notice = unsupported(query);
+    if (notice) {
+      status('status', notice + ' No transaction sent.');
+      byId('status').classList.add('unsupported');
+      return;
+    }
     const issue = warning(query);
     if (issue) {
       status('status', issue + ' No transaction sent.', true);

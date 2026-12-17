@@ -69,3 +69,14 @@ export function eligibleUrl(url,claim,year = new Date().getUTCFullYear()) {
   const dated = new URL(url).pathname.match(/\/(20\d{2})(?:\/|-)\d{1,2}(?:\/|-)/);
   return !dated || Number(dated[1]) === year;
 }
+export function unsupported(raw) {
+  const q = raw.normalize('NFKC').trim();
+  const weather = /天气|晴天|多云|阴天|下雨|下雪|气温|降水|\b(weather|sunny|cloudy|raining|snowing|rainy|temperature|forecast)\b/i;
+  const local = /今天|今日|现在|此刻|当地|明天|昨天|这里|我这|\b(today|now|currently|tomorrow|yesterday|here|near me)\b/i;
+  if (weather.test(q) && (local.test(q) || /^(?:is it|what.s the weather|how.s the weather)\b|晴天吗|下雨吗|天气怎么样/i.test(q)))
+    return 'Weather checks aren’t supported yet. We plan to add them in a future update.';
+  if (/\b(FA Cup|Champions League|UCL|Europa League|La Liga|Bundesliga|Serie A)\b|足总杯|欧冠|西甲|德甲|意甲/i.test(q)
+      && /\b(won|win|lost|beat|score|vs|result|drew)\b|赢|输|比分|\d\s*[-:–比]\s*\d/i.test(q))
+    return 'This competition isn’t supported yet. We plan to cover more competitions in future updates. For now, try a Premier League score.';
+  return '';
+}
