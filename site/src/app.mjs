@@ -18,6 +18,7 @@ const labels = {
 };
 const protocolVerdict = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 let contract;
+const historical = ['0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6','0xaAA75ADC69950a59b87CC1071028C64E6e78425E'];
 let address;
 let connecting = false;
 let searching = false;
@@ -231,7 +232,7 @@ function renderLookup(result, query) {
     }
     for (const post of result.posts) {
       const entry = node('article', '', 'post');
-      const time = node('time', dateText(post.published), 'meta');
+      const time = node('time', new Date(post.published).toUTCString(), 'meta');
       time.dateTime = post.published;
       entry.append(time, node('p', post.excerpt));
       const links = node('div', '', 'links');
@@ -280,6 +281,7 @@ async function search(event) {
   event.preventDefault();
   const query = byId('claim').value.trim();
   if (query.length < 3) return;
+  if (new URLSearchParams(location.search).has('case')) history.replaceState(null,'',location.pathname);
   if (searching || tracking || pending || connecting || !contract) return;
   searching = true;
   byId('claim').readOnly = true;
@@ -295,6 +297,8 @@ async function search(event) {
   status('status', 'Checking wallet connection…');
   byId('verify').disabled = true;
   try {
+    const early = warning(query);
+    if (early) { status('status', early+' No transaction sent.',true); return; }
     if (!address) await walletProvider();
     const owner = address;
     const provider = activeProvider;
@@ -319,11 +323,7 @@ async function search(event) {
       panel.replaceChildren(icon, copy, node('span', 'No transaction sent', 'notice-badge'));
       return;
     }
-    const issue = warning(query);
-    if (issue) {
-      status('status', issue + ' No transaction sent.', true);
-      return;
-    }
+
     status('status', 'Finding public sources and checking the evidence…');
     const result = await lookupPublic(query, -new Date().getTimezoneOffset());
     if (request !== current) return;
@@ -372,8 +372,9 @@ async function search(event) {
 
 async function readRecorded(id) {
   let value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
-  if (!(value instanceof Map ? value.size : Object.keys(value ?? {}).length)) {
-    value = await client.readContract({address:'0xaAA75ADC69950a59b87CC1071028C64E6e78425E',functionName:'get_case',args:[id]});
+  for (const address of historical) {
+    if (value instanceof Map ? value.size : Object.keys(value ?? {}).length) break;
+    value = await client.readContract({address,functionName:'get_case',args:[id]});
   }
   const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
@@ -382,17 +383,21 @@ async function readRecorded(id) {
   container.replaceChildren(verdict(protocolVerdict[result.verdict]));
   const verified = node('p', 'Verified claim: ' + proposition(result));
   container.append(verified);
+  if (result.checked_at) container.append(node('p','Checked '+new Date(Number(result.checked_at)*1000).toUTCString(),'meta'));
+  if (result.passage) container.append(node('blockquote',result.passage));
+  if (result.verdict === 'ANSWER' && result.answer) container.append(node('p',result.answer));
+  if (result.kind === 'football' && !result.kickoff) verified.textContent = 'Legacy record: opponent and kickoff were not stored. Do not use this result as confirmation of a specific fixture.';
   if (result.kind === 'football' && result.kickoff && !result.names) {
     fixtureData().then(data => { verified.textContent = 'Verified claim: ' + proposition(result, data); }).catch(() => {});
   }
   if (result.verdict === 'INSUFFICIENT') {
-    verified.textContent = 'Submitted claim: ' + proposition(result);
-    const reasons = {kickoff_changed:'The official kickoff no longer matches the submitted time.',teams_changed:'The teams no longer match.',fixture_unmatched:'No unique match for the submitted fixture.',unfinished:'No final score is available.',feed_unavailable:'The official feed was unavailable.'};
+    if (result.kind !== 'football' || result.kickoff) verified.textContent = 'Submitted claim: ' + proposition(result);
+    const reasons = {conflict:'The sources disagree.',invalid_citation:'The evidence reference could not be verified.',kickoff_changed:'The official kickoff no longer matches the submitted time.',teams_changed:'The teams no longer match.',fixture_unmatched:'No unique match for the submitted fixture.',unfinished:'No final score is available.',feed_unavailable:'The official feed was unavailable.'};
     container.append(node('p', reasons[result.reason] || 'The available sources could not settle this claim.'));
   }
-  if (result.kind === 'quote' && result.day) container.append(node('p',result.day+' · Post '+result.post_id));
+  if (result.kind === 'quote' && result.day) container.append(node('p',result.day+' UTC · @realDonaldTrump · Post '+result.post_id));
   if (result.kind === 'quote') container.append(node('p', 'Checks the quoted text in the linked archived post only.'));
-  if (result.kind === 'web' && result.verdict !== 'INSUFFICIENT') {
+  if (result.kind === 'web' && ['SUPPORTED','CONTRADICTED'].includes(result.verdict)) {
     container.append(node('p', result.verdict === 'SUPPORTED' ? 'The cited page supports this claim.' : 'The cited page contradicts this claim.', 'muted'));
   }
   if (result.kind === 'football' && result.home_score !== undefined) {
@@ -404,6 +409,7 @@ async function readRecorded(id) {
   });
   const page = new URL(location.href);
   page.search = new URLSearchParams({ case: id });
+  history.replaceState(null,'',page.href);
   const share = node('a', 'Shareable record');
   share.href = page.href;
   container.append(' · ', share);
@@ -444,6 +450,7 @@ async function record() {
   if (!activeClaim || !contract || tracking || pending) return;
   tracking = true;
   const action = activeClaim;
+  activeClaim = undefined;
   byId('recorded').hidden = true;
   refreshActions();
   try {
@@ -481,15 +488,15 @@ async function initialize() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) return;
   contract = config.address;
   let saved;
-  try { saved = restore(sessionStorage,records,contract); } catch { /* Restricted browser storage. */ }
-  if (saved?.contract === contract && txPattern.test(saved.hash) && casePattern.test(saved.id)) {
+  try { saved = [contract,...historical].map(a=>restore(sessionStorage,records,a)).find(Boolean); } catch { /* Restricted browser storage. */ }
+  if (saved && txPattern.test(saved.hash) && casePattern.test(saved.id)) {
     pending = saved;
     byId('chain').hidden = false;
     syncResultCard();
     status('transaction-status', 'A submitted transaction is available to check.', false, pending.hash);
   }
   const id = new URLSearchParams(location.search).get('case');
-  if (!pending && casePattern.test(id ?? '')) {
+  if (casePattern.test(id ?? '')) {
     byId('chain').hidden = false;
     syncResultCard();
     try { await readRecorded(id); } catch (error) { status('transaction-status',errorText(error),true); }
@@ -525,7 +532,7 @@ byId('resume').addEventListener('click', async () => {
 });
 document.querySelectorAll('[data-query]').forEach((button) => {
   button.addEventListener('click', () => {
-    if (searching || tracking) return;
+    if (searching || tracking || pending) return;
     clearNotice();
     byId('claim').value = button.dataset.query;
     byId('claim').focus();

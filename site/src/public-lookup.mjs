@@ -146,7 +146,7 @@ async function webLookup(compiled, query, day) {
 }
 
 export async function fixtureData() {
-  network ??= fetch('./network.json').then(response => response.json());
+  network ??= fetch('./network.json',{cache:'no-cache'}).then(response => response.json());
   return discover(await network, 'football', []);
 }
 
@@ -179,14 +179,14 @@ async function postsLookup(compiled, query, day, offset) {
 }
 
 export async function lookupPublic(query, offset) {
-  network ??= fetch('./network.json').then((response) => response.json());
+  network ??= fetch('./network.json',{cache:'no-cache'}).then((response) => response.json());
   const compiled = await network;
   const day = explicitDay(query, offset);
   if (archiveIntent(query)) {
     try {
-      return await postsLookup(compiled, query, day, offset);
+      return await postsLookup(compiled, query, day, 0);
     } catch {
-      // Use general web sources if the archive is temporarily unavailable.
+      return {kind:'posts',posts:[],verdict:'unknown',message:'The archive is unavailable. No post could be checked.'};
     }
   }
   const route = fixtureRoute(query);

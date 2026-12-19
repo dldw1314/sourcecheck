@@ -41,3 +41,4 @@ for (const q of ['今天天气是晴天吗','Is it sunny in Shanghai today?', '�
   test('show unsupported notice: '+q,()=>assert.match(unsupported(q),/supported yet/));
 for (const q of ['NASA launched a weather satellite in 2024','Premier League: Manchester United vs Coventry City 2–1 on 2026-12-05'])
   test('keep factual check: '+q,()=>assert.equal(unsupported(q),''));
+for(const q of ['Manchester United won and became champions','A won and B? Why?','曼联赢球并且夺冠']) test('split '+q,()=>assert.ok(warning(q)));

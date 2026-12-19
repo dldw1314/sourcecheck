@@ -1,0 +1,51 @@
+{
+  "address": "0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03",
+  "cases": [
+    {
+      "tx": "0x9e4746cd87b1dc46ac6c2eb1c01ac6453522333c44525f2afff603440128f867",
+      "id": "0x6bcf048215f5fafb257be0c0182eee1a8d92eccd-66276c318eb0454eaf4f75d8006c1c9e",
+      "expected": "SUPPORTED",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "answer": "",
+        "checked_at": 1797647147,
+        "kind": "web",
+        "passage": "NASA\u2019s SLS (Space Launch System) rocket launched the Orion spacecraft carrying NASA astronauts Reid Wiseman, Victor Glover, and Christina Koch, along with CSA (Canadian Space Agency) astronaut Jeremy Hansen, on the Artemis II mission on April 1, 2026, from Operations and Support Building II at Kennedy Space Center in Florida.",
+        "query": "NASA Artemis II launched in April 2026",
+        "source": 1,
+        "sources": [
+          "https://www.nasa.gov/mission/artemis-ii/"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    },
+    {
+      "tx": "0x702d56a085bfe7099dcd15e94474697093b7bdddb7be9b2a617497e52da4b7bd",
+      "id": "0xf2ea30a05d593de208b65e36989fbcec39fd0cef-49bc661cc6e6464f875a0d14105cb66d",
+      "expected": "SUPPORTED",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "result": {
+        "checked_at": 1797647147,
+        "day": "2026-12-11",
+        "kind": "quote",
+        "post_id": "43931",
+        "query": "The Fed Is Killing The Market",
+        "source": 1,
+        "sources": [
+          "https://www.trumpstruth.org/statuses/43931"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    }
+  ]
+}

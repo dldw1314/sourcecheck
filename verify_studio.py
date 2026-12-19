@@ -15,7 +15,7 @@ from lookup import lookup
 ROOT = Path(__file__).resolve().parent
 REPORT = ROOT / "verification-evidence.json"
 CASES = {
-    "football": ("2026-12-05 曼联 2 比 1 赢了", "verify_score", "CONTRADICTED"),
+    "football": ("Premier League: Manchester United vs Coventry City 2–1 on 2026-12-05", "verify_score", "CONTRADICTED"),
     "public_quote": ("特朗普 2026-12-11 发文说 “The Fed Is Killing The Market”", "verify_quote", "SUPPORTED"),
     "open_web": ("NASA Artemis II launched in April 2026", "verify_web", "SUPPORTED"),
 }

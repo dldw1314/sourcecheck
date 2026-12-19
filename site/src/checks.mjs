@@ -6,6 +6,8 @@ export function warning(raw) {
     return 'Please enter a verifiable event rather than a prediction or opinion.';
   if (/\b(last night|tonight|recently|last week|last month)\b|昨晚|今晚|最近|上周|上个月/i.test(q))
     return 'Replace relative time with an explicit calendar date and time zone.';
+  if (/\b(?:and|but)\s+(?:also\s+)?(?:won|lost|became|was|is|has|did|launched|released|signed|announced|earned)\b|并且|而且|同时还|[?？]\s*\S/i.test(q))
+    return 'Please submit one claim at a time.';
   const dates = q.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
   if (dates.some(d => !Number.isFinite(Date.parse(d)) || new Date(d).toISOString().slice(0,10)!==d))
     return 'Check the calendar date.';

@@ -1,9 +1,9 @@
 {
-  "address": "0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6",
+  "address": "0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03",
   "cases": [
     {
-      "tx": "0x25cf1a05486713d177e6cf3ae2d3aba461fbfd04f0ceb2f6c7730058943546ab",
-      "id": "0x1da62d72b429f821d7355980e5d2e98abd8e3984-a0622330dbb24250ba2f4651ee52650f",
+      "tx": "0x56700f94864d1df1f30ca0fb4ca3648964d3f8e47272abd28c48ae15ab901364",
+      "id": "0x5a0dac61bb70609b2458a46f3f8372afe5024b65-06d61bf49d94407ba71e7d380b36c35f",
       "expected": "INSUFFICIENT",
       "lifecycle": {
         "state": "finalized",
@@ -11,6 +11,7 @@
       },
       "execution": "FINISHED_WITH_RETURN",
       "result": {
+        "checked_at": 1797647109,
         "claimed_outcome": null,
         "claimed_scores": [
           2,
@@ -38,8 +39,8 @@
       "passed": true
     },
     {
-      "tx": "0x63c3e93541af2f8a14ff0fa3441c7b3b7c8a2eccc11d2340b72acf74afd3b6a8",
-      "id": "0x84462fde7b6114081f804bf6f09363432220eb35-854f253e6fbe46bbb262e5e5e6abf424",
+      "tx": "0x0fee44e31b363a5d6a58aa1126c31988c1c3de6f0cb291a80a48c624625b2689",
+      "id": "0xf4d454a5360bffec5f3e59ec68c9065e1c1ed346-d4cf2fb672c8411e90b389cc71b5887c",
       "expected": "CONTRADICTED",
       "lifecycle": {
         "state": "finalized",
@@ -49,6 +50,7 @@
       "result": {
         "away": 7,
         "away_score": 1,
+        "checked_at": 1797647109,
         "claimed_outcome": null,
         "claimed_scores": [
           2,

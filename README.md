@@ -1,6 +1,13 @@
+## Sourcecheck evidence integrity update
+
+[Active verifier](https://explorer-studio.genlayer.com/address/0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03) · [Football cases](scope-evidence.json) · [News and archive cases](integrity-evidence.json)
+
+The verifier checks individual publisher passages and rejects missing source data, invalid line references and conflicting decisive votes. It stores the selected passage and check time. Archive dates use UTC. The record shows a snapshot, not a guarantee of current truth. Semantic relevance, freshness and compound-claim detection remain imperfect. Run python test_integrity.py and node --test site/tests/*.test.mjs for offline tests.
+
+### Earlier deployment
 ## Fixture identity regression
 
-[Deployed verifier](https://explorer-studio.genlayer.com/address/0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6) · [Finalized evidence](scope-evidence.json) · [Regression tests](site/tests/fixture.test.mjs)
+[Deployed verifier](https://explorer-studio.genlayer.com/address/0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6) · [Finalized evidence](scope-v1.json) · [Regression tests](site/tests/fixture.test.mjs)
 
 The new verifier records the submitted Premier League pair, IDs, kickoff in UTC and score independently of the verdict. A controlled one-minute offset simulates stale preflight data. It does not claim the league rescheduled a match. Both pages use the saved fields. Legacy records cannot recover absent fields. Earlier deployment evidence below is historical.
 

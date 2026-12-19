@@ -128,7 +128,7 @@ def team_matches(query, teams):
 def sports_lookup(query, day, zone, now):
     teams = json.loads(fetch(PREMIER + "bootstrap-static/"))["teams"]
     matches = team_matches(query, teams)
-    if not matches or len(matches) > 2:
+    if len(matches) != 2 or not day or not re.fullmatch(r"Premier League: .+? vs .+? [0-9]{1,2}[-–:][0-9]{1,2} on 20[0-9]{2}-[0-9]{2}-[0-9]{2}",query,re.I):
         raise LookupError("请输入一支或两支英超球队，例如「曼联 2 比 1 赢了」。")
     team = matches[0]
     indexed = {item["id"]: item for item in teams}
@@ -139,13 +139,13 @@ def sports_lookup(query, day, zone, now):
         if not ids <= {fixture["team_h"], fixture["team_a"]} or not fixture.get("kickoff_time"):
             continue
         kickoff = datetime.fromisoformat(fixture["kickoff_time"])
-        if day and kickoff.astimezone(zone).date() != day and kickoff.date() != day:
+        if kickoff.date() != day:
             continue
         if not day and (not fixture["finished"] or kickoff > now):
             continue
         candidates.append((kickoff, fixture))
     candidates.sort(key=lambda item: item[0], reverse=True)
-    if not candidates:
+    if len(candidates) != 1:
         return {"kind": "football", "verdict": "unknown", "message": "英超当前赛季数据中找不到符合条件的比赛。可以补充日期和对手。"}
     kickoff, match = candidates[0]
     home, away = indexed[match["team_h"]], indexed[match["team_a"]]
@@ -211,7 +211,7 @@ def post_lookup(query, day, zone, today):
         if not reference or not stamp or not content or (post_type and post_type != "original") or removed:
             continue
         published = parsedate_to_datetime(stamp)
-        local_day = published.astimezone(zone).date()
+        local_day = published.astimezone(timezone.utc).date()
         if day and day != local_day or not day and not (start <= local_day <= today):
             continue
         text = normalized(content)
