@@ -29,7 +29,7 @@ export function matchFixture(query, {teams, fixtures}) {
   if (matches.length !== 1) return null;
   const [round,id,code,,,kickoff,hs,vs,finished] = matches[0];
   if (!round || finished !== true || !Number.isInteger(hs) || !Number.isInteger(vs)) return null;
-  return {kind:'football', chain:[round,id,code,a,kickoff,[Number(x),Number(y)],3]};
+  return {kind:'football', chain:[round,id,code,a,kickoff,[Number(x),Number(y)],3,b,[a,b].map(id=>teams.find(t=>t[0]===id)[1])]};
 }
 
 // Never reuse the search string, even for a restored pending transaction.
@@ -38,8 +38,8 @@ export function proposition(record, data) {
   const team = Number(record.team);
   const home = Number(record.home), away = Number(record.away);
   const exact = data?.fixtures.some(([, , ,h,v,k]) => h===home && v===away && k===record.kickoff);
-  const name = id => (exact && data.teams.find(([n])=>n===id)?.[1]) || 'team #'+id;
-  const opponent = team===home ? away : home;
+  const name = id => record.names?.[id===team?0:1] || (exact && data.teams.find(([n])=>n===id)?.[1]) || 'team #'+id;
+  const opponent = Number(record.opponent ?? (team===home ? away : home));
   const pair = record.kickoff ? name(team)+' vs '+name(opponent)+' · '+record.kickoff : name(team)+' · fixture unavailable';
   const score = record.claimed_scores?.join('–');
   const outcome = record.claimed_outcome == null ? '' : ({'-1':'loss',0:'draw',1:'win'})[String(record.claimed_outcome)];

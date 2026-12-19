@@ -86,22 +86,34 @@ def assess(query, sources, question):
     return json.dumps({"verdict": "INSUFFICIENT", "source": 0, "answer": ""})
 
 
-def match_evidence(event, fixture_id, code, team, kickoff, scores, outcome):
-    url = "https://fantasy.premierleague.com/api/fixtures/?event=" + str(event)
-    fixtures = json.loads(get_text(url))
-    for fixture in fixtures:
-        if fixture["id"] != fixture_id or fixture["code"] != code or fixture["kickoff_time"] != kickoff:
-            continue
+def match_evidence(event, fixture_id, code, team, kickoff, scores, outcome, opponent, names):
+    root = "https://fantasy.premierleague.com/api/"
+    def uncertain(reason):
+        return json.dumps({"verdict": "INSUFFICIENT", "source": 1, "reason": reason})
+    try:
+        fixtures = json.loads(get_text(root + "fixtures/?event=" + str(event)))
+        rows = [f for f in fixtures if f["id"] == fixture_id and f["code"] == code and f["event"] == event]
+        if len(rows) != 1:
+            return uncertain("fixture_unmatched")
+        fixture = rows[0]
         home, away = fixture["team_h"], fixture["team_a"]
+        if {home, away} != {team, opponent}:
+            return uncertain("teams_changed")
+        if fixture["kickoff_time"] != kickoff:
+            return uncertain("kickoff_changed")
+        teams = {t["id"]: t["name"] for t in json.loads(get_text(root+"bootstrap-static/"))["teams"]}
+        if names != [teams[team], teams[opponent]]:
+            return uncertain("teams_changed")
         hs, aw = fixture["team_h_score"], fixture["team_a_score"]
-        if team not in (home, away) or not fixture["finished"] or type(hs) is not int or type(aw) is not int:
-            break
+        if fixture["finished"] is not True or type(hs) is not int or type(aw) is not int:
+            return uncertain("unfinished")
         actual = [hs, aw] if team == home else [aw, hs]
         result = 2 if actual[0] > actual[1] else 0 if actual[0] < actual[1] else 1
         supported = (not scores or actual == scores) and (outcome == 3 or outcome == result)
         return json.dumps({"verdict": "SUPPORTED" if supported else "CONTRADICTED", "source": 1,
                            "kickoff": kickoff, "home": home, "away": away, "home_score": hs, "away_score": aw})
-    return json.dumps({"verdict": "INSUFFICIENT", "source": 1})
+    except Exception:
+        return uncertain("feed_unavailable")
 
 
 def quote_evidence(post_id, day, quote):
@@ -156,17 +168,21 @@ class Sourcecheck(gl.contract.Contract):
 
     @gl.public.write
     def verify_score(self, nonce: str, event: u256, fixture_id: u256, code: u256, team: u256,
-                     kickoff: str, scores: list[u256], outcome: u256) -> dict:
+                     kickoff: str, scores: list[u256], outcome: u256, opponent: u256, names: list[str]) -> dict:
         case_id = self._case_id(nonce)
         if (not 1 <= event <= 38 or fixture_id == 0 or code == 0 or not 1 <= team <= 20
                 or re.fullmatch(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ", kickoff) is None
                 or len(scores) not in (0, 2) or any(score > 99 for score in scores)
+                or not 1 <= opponent <= 20 or opponent == team or len(names) != 2
+                or any(not 1 <= len(n) <= 50 or not n.isprintable() for n in names)
                 or outcome > 3 or (not scores and outcome == 3)):
             raise gl.vm.UserError("Invalid match or score claim")
         evidence = gl.eq_principle.strict_eq(
-            lambda: match_evidence(int(event), int(fixture_id), int(code), int(team), kickoff, list(map(int, scores)), int(outcome))
+            lambda: match_evidence(int(event), int(fixture_id), int(code), int(team), kickoff, list(map(int, scores)), int(outcome), int(opponent), names)
         )
-        return self._save(case_id, {"kind": "football", "team": int(team), "claimed_scores": list(map(int, scores)),
+        return self._save(case_id, {"kind": "football", "competition": "Premier League",
+                                   "event": int(event), "fixture_id": int(fixture_id), "code": int(code),
+                                   "opponent": int(opponent), "names": names, "kickoff": kickoff, "team": int(team), "claimed_scores": list(map(int, scores)),
                                    "claimed_outcome": int(outcome) - 1 if outcome != 3 else None,
                                    "sources": [f"https://fantasy.premierleague.com/api/fixtures/?event={event}"]}, evidence)
 
@@ -176,5 +192,5 @@ class Sourcecheck(gl.contract.Contract):
         if re.fullmatch(r"[0-9]{1,12}", post_id) is None or re.fullmatch(r"20\d\d-\d\d-\d\d", day) is None or not 8 <= len(quote) <= 180:
             raise gl.vm.UserError("Invalid post or quote")
         evidence = gl.eq_principle.strict_eq(lambda: quote_evidence(post_id, day, quote))
-        return self._save(case_id, {"kind": "quote", "query": quote,
+        return self._save(case_id, {"kind": "quote", "query": quote, "day": day, "post_id": post_id,
                                    "sources": [f"https://www.trumpstruth.org/statuses/{post_id}"]}, evidence)

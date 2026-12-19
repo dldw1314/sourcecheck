@@ -371,7 +371,10 @@ async function search(event) {
 }
 
 async function readRecorded(id) {
-  const value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
+  let value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
+  if (!(value instanceof Map ? value.size : Object.keys(value ?? {}).length)) {
+    value = await client.readContract({address:'0xaAA75ADC69950a59b87CC1071028C64E6e78425E',functionName:'get_case',args:[id]});
+  }
   const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
   const container = byId('recorded');
@@ -379,10 +382,15 @@ async function readRecorded(id) {
   container.replaceChildren(verdict(protocolVerdict[result.verdict]));
   const verified = node('p', 'Verified claim: ' + proposition(result));
   container.append(verified);
-  if (result.kind === 'football' && result.kickoff) {
+  if (result.kind === 'football' && result.kickoff && !result.names) {
     fixtureData().then(data => { verified.textContent = 'Verified claim: ' + proposition(result, data); }).catch(() => {});
   }
-  if (result.verdict === 'INSUFFICIENT') container.append(node('p', 'The available sources could not settle this claim.'));
+  if (result.verdict === 'INSUFFICIENT') {
+    verified.textContent = 'Submitted claim: ' + proposition(result);
+    const reasons = {kickoff_changed:'The official kickoff no longer matches the submitted time.',teams_changed:'The teams no longer match.',fixture_unmatched:'No unique match for the submitted fixture.',unfinished:'No final score is available.',feed_unavailable:'The official feed was unavailable.'};
+    container.append(node('p', reasons[result.reason] || 'The available sources could not settle this claim.'));
+  }
+  if (result.kind === 'quote' && result.day) container.append(node('p',result.day+' · Post '+result.post_id));
   if (result.kind === 'quote') container.append(node('p', 'Checks the quoted text in the linked archived post only.'));
   if (result.kind === 'web' && result.verdict !== 'INSUFFICIENT') {
     container.append(node('p', result.verdict === 'SUPPORTED' ? 'The cited page supports this claim.' : 'The cited page contradicts this claim.', 'muted'));

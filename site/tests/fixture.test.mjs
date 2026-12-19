@@ -26,7 +26,7 @@ test('unfinished or ambiguous',()=>{
     assert.equal(matchFixture(query,{...data,fixtures}),null);
 });
 test('exact scope and reversed team perspective',()=>{
-  assert.deepEqual(matchFixture(query,data).chain,[14,100,200,16,kickoff,[2,1],3]);
+  assert.deepEqual(matchFixture(query,data).chain,[14,100,200,16,kickoff,[2,1],3,7,['Man Utd','Coventry City']]);
   assert.equal(matchFixture(query.replace('Manchester United vs Coventry City','Coventry City vs Manchester United'),data).chain[3],7);
 });
 test('stored scope beats an unrelated original query',()=>{
@@ -35,4 +35,9 @@ test('stored scope beats an unrelated original query',()=>{
   assert.match(proposition(r),/team #16 vs team #7/);
   assert.doesNotMatch(proposition(r),/FA Cup/);
   assert.equal(proposition({kind:'web',query:'Actual claim'}),'Actual claim');
+});
+test('uncertain after preflight retains both names and UTC time without a live feed',()=>{
+ const record={kind:'football',team:16,opponent:7,names:['Man Utd','Coventry City'],kickoff,claimed_scores:[2,1],verdict:'INSUFFICIENT',reason:'kickoff_changed'};
+ for(const feed of [undefined,{teams:[],fixtures:[]},{...data,fixtures:[[...row.slice(0,5),'2026-12-06T00:00:00Z']]}])
+  assert.match(proposition(record,feed),/Man Utd vs Coventry City · 2026-12-05T23:30:00Z · 2–1/);
 });

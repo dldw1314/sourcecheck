@@ -1,3 +1,9 @@
+## Fixture identity regression
+
+[Deployed verifier](https://explorer-studio.genlayer.com/address/0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6) · [Finalized evidence](scope-evidence.json) · [Regression tests](site/tests/fixture.test.mjs)
+
+The new verifier records the submitted Premier League pair, IDs, kickoff in UTC and score independently of the verdict. A controlled one-minute offset simulates stale preflight data. It does not claim the league rescheduled a match. Both pages use the saved fields. Legacy records cannot recover absent fields. Earlier deployment evidence below is historical.
+
 # Sourcecheck
 
 Sourcecheck finds public evidence for a news claim or question. Enter a sentence in Chinese or English and the app searches for publisher links automatically. It displays a True, False, or Uncertain result for a claim, or a source-backed brief for an open question.

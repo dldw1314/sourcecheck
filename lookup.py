@@ -169,7 +169,9 @@ def sports_lookup(query, day, zone, now):
             verdict = "true" if (expected is None or expected == actual) and (expected_outcome is None or expected_outcome == outcome) else "false"
             if match["event"]:
                 chain = [match["event"], match["id"], match["code"], team["id"], kickoff.isoformat().replace("+00:00", "Z"),
-                         expected or [], (expected_outcome + 1) if expected_outcome is not None else 3]
+                         expected or [], (expected_outcome + 1) if expected_outcome is not None else 3,
+                         (away if team["id"] == home["id"] else home)["id"],
+                         [team["name"], (away if team["id"] == home["id"] else home)["name"]]]
     display = lambda item: CHINESE_NAMES.get(item["short_name"], [item["name"]])[0]
     return {
         "kind": "football", "verdict": verdict, "home": display(home), "away": display(away),
