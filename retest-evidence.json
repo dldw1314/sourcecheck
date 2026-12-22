@@ -1,0 +1,132 @@
+{
+  "address": "0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03",
+  "cases": [
+    {
+      "tx": "0x8421e30e409dcce718f2cc69f7bc3f7aa3ef25458cad567c8854ac255fd503d4",
+      "id": "0x748613fe002555e5dea3973b7c6ff81264c831bd-f650c52e19744b7ba9f0b96a8eacc7a2",
+      "method": "verify_score",
+      "expected": "INSUFFICIENT",
+      "result": {
+        "checked_at": 1797902150,
+        "claimed_outcome": null,
+        "claimed_scores": [
+          2,
+          1
+        ],
+        "code": 2645331,
+        "competition": "Premier League",
+        "event": 14,
+        "fixture_id": 137,
+        "kickoff": "2026-12-05T16:36:00Z",
+        "kind": "football",
+        "names": [
+          "Man Utd",
+          "Coventry City"
+        ],
+        "opponent": 7,
+        "reason": "kickoff_changed",
+        "source": 1,
+        "sources": [
+          "https://fantasy.premierleague.com/api/fixtures/?event=14"
+        ],
+        "team": 16,
+        "verdict": "INSUFFICIENT"
+      },
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "passed": true
+    },
+    {
+      "tx": "0x1df6ab7dc6ed31ce10ca03edb0faa8f873c3bb0fd05f258386159fa200bcee0a",
+      "id": "0x82cbd427df8e7bab1f68e5a06f20a5f0feb95e59-353873e6a1fa4ccdaa7aafa0cd5b0798",
+      "method": "verify_score",
+      "expected": "CONTRADICTED",
+      "result": {
+        "away": 7,
+        "away_score": 1,
+        "checked_at": 1797902151,
+        "claimed_outcome": null,
+        "claimed_scores": [
+          2,
+          1
+        ],
+        "code": 2645331,
+        "competition": "Premier League",
+        "event": 14,
+        "fixture_id": 137,
+        "home": 16,
+        "home_score": 3,
+        "kickoff": "2026-12-05T16:35:00Z",
+        "kind": "football",
+        "names": [
+          "Man Utd",
+          "Coventry City"
+        ],
+        "opponent": 7,
+        "source": 1,
+        "sources": [
+          "https://fantasy.premierleague.com/api/fixtures/?event=14"
+        ],
+        "team": 16,
+        "verdict": "CONTRADICTED"
+      },
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "passed": true
+    },
+    {
+      "tx": "0xf3aeb959a7a2eb625e305e9ca1291405ee453b397f80274a0726504cd34485d4",
+      "id": "0x03794e43214787ad38c4c8cae0fcf70e29d042af-c3ef7aee2c864380813bf5e7a22c30d4",
+      "method": "verify_web",
+      "expected": "SUPPORTED",
+      "result": {
+        "answer": "",
+        "checked_at": 1797902150,
+        "kind": "web",
+        "passage": "NASA\u2019s SLS (Space Launch System) rocket launched the Orion spacecraft carrying NASA astronauts Reid Wiseman, Victor Glover, and Christina Koch, along with CSA (Canadian Space Agency) astronaut Jeremy Hansen, on the Artemis II mission on April 1, 2026, from Operations and Support Building II at Kennedy Space Center in Florida.",
+        "query": "NASA Artemis II launched in April 2026",
+        "source": 1,
+        "sources": [
+          "https://www.nasa.gov/mission/artemis-ii/"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "passed": true
+    },
+    {
+      "tx": "0x2f1df55d23cacb7fbad29f6c06eab5368aec16f921288191601d11e3a9e4dd32",
+      "id": "0xaa62bba750bd3705ec6219eedb3080b49c620e3d-6b26002574ea4136b8eb44ac218b688f",
+      "method": "verify_quote",
+      "expected": "SUPPORTED",
+      "result": {
+        "checked_at": 1797902150,
+        "day": "2026-12-11",
+        "kind": "quote",
+        "post_id": "43931",
+        "query": "The Fed Is Killing The Market",
+        "source": 1,
+        "sources": [
+          "https://www.trumpstruth.org/statuses/43931"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "execution": "FINISHED_WITH_RETURN",
+      "passed": true
+    }
+  ]
+}
