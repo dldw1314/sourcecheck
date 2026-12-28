@@ -1,6 +1,18 @@
+# Sourcecheck on StudioNet
+
+[App](https://dldw1314.github.io/sourcecheck/) · [Verifier](https://explorer-studio.genlayer.com/address/0x15a6Dd7f92fF71898D306e005d8EA68833ada78d) · [Discovery](https://explorer-studio.genlayer.com/address/0x0491b2f5C82211e2d6278266EAE5382B042d9d99)
+
+## Quote validation regression
+
+The previous verifier measured raw input before normalization. A whitespace-only quote could match any body. The new verifier applies NFKC, case folding and whitespace collapse before enforcing 8–180 characters. It requires printable text with at least one letter or number. Rejected calls fail before consensus or storage. The archive check compares normalized text within a single identified post on the requested UTC day. This is substring matching, not authentication of the archive or the meaning of a quotation. Missing or ambiguous markup can produce an uncertain result.
+
+[Direct StudioNet calls](review-evidence.json) include the same archive ID and UTC date for matching text, absent words, 8 spaces, 180 spaces and a padded short quote. For rejected inputs check execution and the empty get_case readback even when consensus accepts the transaction. The suite also covers a NASA claim, an incorrect football score and a one-minute kickoff mismatch. Existing links fall back to earlier deployments and show a legacy label. Old contracts and records are immutable.
+
+Run python -m unittest test_scope_storage test_review test_integrity and node --test site/tests/*.test.mjs locally. With genlayer-py 0.19.0, python review_studio.py reads the archived transactions without new writes. With Chrome and Playwright, python test_review_ui.py checks public records. Older evidence below describes previous versions.
+
 ## Sourcecheck evidence integrity update
 
-[Active verifier](https://explorer-studio.genlayer.com/address/0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03) · [Football cases](scope-evidence.json) · [News and archive cases](integrity-evidence.json)
+[Previous verifier](https://explorer-studio.genlayer.com/address/0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03) · [Football cases](scope-evidence.json) · [News and archive cases](integrity-evidence.json)
 
 The verifier checks individual publisher passages and rejects missing source data, invalid line references and conflicting decisive votes. It stores the selected passage and check time. Archive dates use UTC. The record shows a snapshot, not a guarantee of current truth. Semantic relevance, freshness and compound-claim detection remain imperfect. Run python test_integrity.py and node --test site/tests/*.test.mjs for offline tests.
 

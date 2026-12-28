@@ -1,6 +1,7 @@
 # v0.4.0
 # { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 
+from datetime import date
 import html
 import json
 import re
@@ -88,7 +89,8 @@ class Discovery(gl.contract.Contract):
 
     @gl.public.write
     def search(self, query: str, provider: str) -> str:
-        if not 3 <= len(query) <= 240 or provider not in ("web", "news", "index"):
+        query = " ".join(query.split())
+        if not any(c.isalnum() for c in query) or not query.isprintable() or not 3 <= len(query) <= 240 or provider not in ("web", "news", "index"):
             raise gl.vm.UserError("Enter a search query")
         return gl.eq_principle.strict_eq(lambda: search_results(query, provider))
 
@@ -100,4 +102,9 @@ class Discovery(gl.contract.Contract):
     def posts(self, start: str, end: str) -> str:
         if any(re.fullmatch(r"20\d\d-\d\d-\d\d", value) is None for value in (start, end)):
             raise gl.vm.UserError("Invalid date")
+        try:
+            if date.fromisoformat(start) > date.fromisoformat(end):
+                raise ValueError()
+        except ValueError:
+            raise gl.vm.UserError("Invalid date range")
         return gl.eq_principle.strict_eq(lambda: post_entries(start, end))

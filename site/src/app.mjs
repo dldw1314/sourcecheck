@@ -1,3 +1,4 @@
+import {extractQuote} from './quote.mjs';
 import { createClient, isSuccessful } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
@@ -18,7 +19,7 @@ const labels = {
 };
 const protocolVerdict = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 let contract;
-const historical = ['0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6','0xaAA75ADC69950a59b87CC1071028C64E6e78425E'];
+const historical = ['0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03','0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6','0xaAA75ADC69950a59b87CC1071028C64E6e78425E'];
 let address;
 let connecting = false;
 let searching = false;
@@ -371,16 +372,22 @@ async function search(event) {
 }
 
 async function readRecorded(id) {
+  let origin = contract;
   let value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
   for (const address of historical) {
     if (value instanceof Map ? value.size : Object.keys(value ?? {}).length) break;
+    origin = address;
     value = await client.readContract({address,functionName:'get_case',args:[id]});
   }
   const result = value instanceof Map ? Object.fromEntries(value) : value;
   if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
   const container = byId('recorded');
   container.hidden = false;
-  container.replaceChildren(verdict(protocolVerdict[result.verdict]));
+  const legacy = origin !== contract;
+  const invalid = legacy && result.kind === 'quote' && !extractQuote('"'+(result.query || '')+'"');
+  container.replaceChildren(verdict(protocolVerdict[invalid ? 'INSUFFICIENT' : result.verdict]));
+  if (legacy) container.append(node('p',invalid ? 'Legacy record: invalid quote. Do not rely on the original verdict.' : 'Legacy record · Earlier contract · '+origin,'meta'));
+  if (invalid) return;
   const verified = node('p', 'Verified claim: ' + proposition(result));
   container.append(verified);
   if (result.checked_at) container.append(node('p','Checked '+new Date(Number(result.checked_at)*1000).toUTCString(),'meta'));

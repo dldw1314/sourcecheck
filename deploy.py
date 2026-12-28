@@ -29,7 +29,8 @@ if __name__ == "__main__":
     if options.discovery:
         RECORD = ROOT / "discovery-deployment.json"
     report = json.loads(RECORD.read_text(encoding="utf-8")) if RECORD.exists() else {}
-    client = create_client(chain=studionet, account=create_account())
+    account = create_account()
+    client = create_client(chain=studionet, account=account)
     filename = "discovery.py" if options.discovery else "sourcecheck.py"
     source = (ROOT / "contracts" / filename).read_bytes()
     digest = sha256(source).hexdigest()
@@ -38,6 +39,7 @@ if __name__ == "__main__":
         if "hash" in report:
             history.append(report)
         report = {"source_sha256": digest, "previous": history}
+        client.fund_account(account.address, 10**18)
         report["hash"] = client.deploy_contract(code=source, args=[], fees=fee_args(client.estimate_transaction_fees()))
         save(RECORD, report)
     print("Deployment", report["hash"], flush=True)

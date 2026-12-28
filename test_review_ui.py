@@ -1,0 +1,61 @@
+import json
+from pathlib import Path
+
+def main():
+    from playwright.sync_api import sync_playwright, expect
+    base='https://dldw1314.github.io/sourcecheck/'
+    rows=sum([json.loads(Path(f+'-evidence.json').read_text())['cases'] for f in ['scope','integrity','retest']],[])
+    current=[r for r in json.loads(Path('review-evidence.json').read_text())['cases'] if r['result']]
+    rows=current+rows[:2]+[r for r in rows if r['result']['kind']=='quote'][:1]
+    with sync_playwright() as pw:
+     b=pw.chromium.launch(channel='chrome',headless=True)
+     errors=[]
+     for zone,w in [('Asia/Shanghai',390),('America/Los_Angeles',1366)]:
+      ctx=b.new_context(timezone_id=zone,viewport={'width':w,'height':840})
+      pages=[]
+      for row in rows:
+       p=ctx.new_page()
+       p.on('pageerror',lambda e:errors.append(str(e)))
+       p.goto(base+'?case='+row['id'],wait_until='commit')
+       pages.append(p)
+      for p,row in zip(pages,rows):
+       r=row['result']
+       box=p.locator('#recorded')
+       try:
+        box.wait_for(timeout=25000)
+        s=box.inner_text()
+        assert ('Legacy record' in s)==(row not in current),s
+        expected=[{'INSUFFICIENT':'Uncertain','CONTRADICTED':'False','SUPPORTED':'True'}[r['verdict']]]
+        if r['kind']=='football':
+         expected+=r['names']+[r['kickoff'],'Premier League','2–1']
+         expected+=['no longer matches'] if r.get('reason') else ['Home 3']
+        else: expected+=[r['query']]
+        assert all(x in s for x in expected),s
+        assert box.get_by_text("Shareable record", exact=True).get_attribute("href")==base+"?case="+row["id"]
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        print(zone,r['kind'],r['verdict'],'PASS')
+       except Exception as e:
+        errors.append((zone,r['kind'],str(e)[:260],p.locator('#transaction-status').inner_text()[:120]))
+        print(errors[-1])
+      ctx.close()
+     p=b.new_page()
+     p.add_init_script("""window.walletCalls=[];window.ethereum={isMetaMask:true,request:async({method})=>{walletCalls.push(method);throw {code:4001}}}""")
+     p.goto(base)
+     p.locator('#wallet').click()
+     p.get_by_role('button',name='Cancel',exact=True).click(timeout=4000)
+     expect(p.locator('#status')).to_contain_text('canceled')
+     p.locator('#wallet').click()
+     p.get_by_role('button',name='MetaMask').click()
+     expect(p.locator('#status')).to_contain_text('declined')
+     print('wallet cancel + reject',p.evaluate('walletCalls'))
+     assert p.evaluate('walletCalls')==['eth_requestAccounts']
+     saved=dict(contract=json.loads(Path('site/dist/network.json').read_text())['address'],hash=rows[0]['tx'],id=rows[0]['id'])
+     p.evaluate("s=>sessionStorage.setItem('sourcecheck:pending-v2',JSON.stringify(s))",saved)
+     p.reload()
+     expect(p.locator('#resume')).to_be_visible()
+     print('pending reload PASS')
+     b.close()
+     assert not errors,errors
+
+if __name__=="__main__":
+    main()

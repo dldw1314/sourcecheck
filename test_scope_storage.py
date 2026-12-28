@@ -18,6 +18,19 @@ class Scope(unittest.TestCase):
         self.rows=[self.f]
         self.teams=[dict(id=16,name="Man Utd"),dict(id=7,name="Coventry City")]
         env["get_text"]=lambda url:json.dumps(self.rows if "fixtures" in url else dict(teams=self.teams))
+    def test_quote_normalization(self):
+        sent=[]
+        self.gl.eq_principle.strict_eq=lambda fn:sent.append(True)
+        for q in [" "*8," "*180,"\t\n"*10,"\u3000"*10," 1234567 ","x"*181,"\ufb03"*61]:
+            with self.assertRaises(ValueError):
+                self.c.verify_quote("a"*32,"123","2026-12-11",q)
+        self.assertFalse(sent)
+        self.assertFalse(self.c.cases)
+        self.gl.eq_principle.strict_eq=lambda fn:json.dumps(dict(verdict="INSUFFICIENT",source=0))
+        for i,q in enumerate([" ABCD  EFG ","a"*180]):
+            self.c.verify_quote(str(i)*32,"123","2026-12-11",q)
+        self.assertEqual(len(self.c.cases),2)
+
     def run_case(self,reverse=False,scores=None,outcome=3):
         order=self.teams[::-1] if reverse else self.teams
         a,b=order

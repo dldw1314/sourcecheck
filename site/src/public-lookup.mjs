@@ -1,3 +1,4 @@
+import {extractQuote} from './quote.mjs';
 import { archiveIntent, publisher, preflight, eligibleUrl } from './checks.mjs';
 import { createAccount, createClient } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
@@ -153,8 +154,10 @@ export async function fixtureData() {
 async function postsLookup(compiled, query, day, offset) {
   const today = dateKey(Date.now(), offset);
   const when = Date.parse(day ?? today);
+  const exact = extractQuote(query);
+  if (exact === null) return {kind:'posts',verdict:'unknown',profile,source:archive,count:0,posts:[],
+    message:'Use one complete quote with 8–180 visible characters and include letters or numbers.'};
   const rows = await discover(compiled, 'posts', [dateKey(when - millisPerDay), dateKey(when + 2 * millisPerDay)]);
-  const exact = query.match(/["“](.+?)["”]/)?.[1]?.trim();
   const posts = [];
   for (const [link, original, published, content] of rows) {
     const id = link.match(/^https:\/\/(?:www\.)?trumpstruth\.org\/statuses\/(\d+)$/)?.[1];
@@ -166,7 +169,7 @@ async function postsLookup(compiled, query, day, offset) {
     posts.push({
       archive: link, original, published: new Date(timestamp).toISOString(),
       excerpt: content.slice(Math.max(0, position - 20)).split(/\s+/).slice(0, 25).join(' ').slice(0, 220),
-      chain: exact?.length >= 8 && exact.length <= 180 ? [id, dateKey(timestamp), exact] : null,
+      chain: exact ? [id, dateKey(timestamp), exact] : null,
     });
   }
   posts.sort((a, b) => b.published.localeCompare(a.published));

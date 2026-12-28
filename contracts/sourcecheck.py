@@ -28,6 +28,17 @@ def clean_text(text):
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
+def valid_time(value, suffix=""):
+    try:
+        return datetime.fromisoformat(value + suffix).year in range(2000, 2100)
+    except ValueError:
+        return False
+
+
+def meaningful(text):
+    return any(c.isalnum() for c in text) and all(c.isprintable() for c in text)
+
+
 def evidence_lines(query, sources):
     query_text = clean_text(query)
     tokens = set(re.findall(r"[a-z0-9]{2,}", query_text))
@@ -38,6 +49,8 @@ def evidence_lines(query, sources):
         try:
             page = gl.nondet.web.render(url, mode="text")
         except Exception:
+            return []
+        if not isinstance(page, str):
             return []
         sections = dict.fromkeys(" ".join(part.split()) for part in re.split(r"\n+|(?<=[.!?。！？])\s+(?=[A-Z\u4e00-\u9fff])", page[:50000]))
         ranked = []
@@ -78,8 +91,8 @@ def assess(query, sources, question, today):
         reply = gl.nondet.exec_prompt(instructions + "\n" + data, response_format="json")
         if isinstance(reply, dict) and reply.get("verdict") == "ANSWER":
             source, answer = reply.get("source"), reply.get("answer")
-            if type(source) is int and source in {e["source"] for e in evidence} and isinstance(answer, str) and answer.strip():
-                return json.dumps({"verdict": "ANSWER", "source": source, "answer": answer[:420]}, ensure_ascii=False)
+            if type(source) is int and source in {e["source"] for e in evidence} and isinstance(answer, str) and 1 <= len(answer.strip()) <= 420 and meaningful(" ".join(answer.split())):
+                return json.dumps({"verdict": "ANSWER", "source": source, "answer": answer.strip()}, ensure_ascii=False)
         return json.dumps({"verdict": "INSUFFICIENT", "source": 0, "answer": ""})
     instructions += (
         " Judge one factual claim. Use only this publisher. Return SUPPORTED|N or CONTRADICTED|N "
@@ -92,7 +105,10 @@ def assess(query, sources, question, today):
     for n in range(1, len(sources)+1):
         subset = [e for e in evidence if e["source"] == n]
         payload = json.dumps(dict(query=query, checked_utc=today, evidence=subset), ensure_ascii=False)
-        answer = gl.nondet.exec_prompt(instructions + "\n" + payload).strip().upper()
+        answer = gl.nondet.exec_prompt(instructions + "\n" + payload)
+        if not isinstance(answer, str):
+            return unknown("invalid_citation")
+        answer = answer.strip().upper()
         if answer == "INSUFFICIENT|0":
             continue
         parsed = re.fullmatch(r"(SUPPORTED|CONTRADICTED)\s*\|\s*([1-9][0-9]?)", answer)
@@ -121,15 +137,18 @@ def match_evidence(event, fixture_id, code, team, kickoff, scores, outcome, oppo
             return uncertain("fixture_unmatched")
         fixture = rows[0]
         home, away = fixture["team_h"], fixture["team_a"]
-        if {home, away} != {team, opponent}:
+        if any(type(fixture[k]) is not int for k in ("id","code","event","team_h","team_a")) or {home, away} != {team, opponent}:
             return uncertain("teams_changed")
         if fixture["kickoff_time"] != kickoff:
             return uncertain("kickoff_changed")
-        teams = {t["id"]: t["name"] for t in json.loads(get_text(root+"bootstrap-static/"))["teams"]}
+        entries = json.loads(get_text(root+"bootstrap-static/"))["teams"]
+        teams = {t["id"]: t["name"] for t in entries}
+        if len(teams) != len(entries) or any(type(i) is not int for i in teams):
+            return uncertain("teams_changed")
         if names != [teams[team], teams[opponent]]:
             return uncertain("teams_changed")
         hs, aw = fixture["team_h_score"], fixture["team_a_score"]
-        if fixture["finished"] is not True or type(hs) is not int or type(aw) is not int:
+        if fixture["finished"] is not True or type(hs) is not int or type(aw) is not int or min(hs, aw) < 0:
             return uncertain("unfinished")
         actual = [hs, aw] if team == home else [aw, hs]
         result = 2 if actual[0] > actual[1] else 0 if actual[0] < actual[1] else 1
@@ -149,6 +168,8 @@ def quote_evidence(post_id, day, quote):
             page = gl.nondet.web.render(url, mode="html")
         except Exception:
             return json.dumps(dict(verdict="INSUFFICIENT",source=0,reason="feed_unavailable"))
+    if not isinstance(page, str) or page.count('class="status__content"') != 1 or page.count('class="status__external-link"') != 1:
+        return json.dumps(dict(verdict="INSUFFICIENT",source=1))
     author = re.search(r'href="https://truthsocial\.com/@realDonaldTrump/(?:posts/)?\d+/?".{0,120}class="status__external-link"', page, re.S | re.I)
     stamp = re.search(rf'<a href="{re.escape(url)}"[^>]*>\s*<time datetime="([^"]+)"', page)
     published = False
@@ -161,9 +182,10 @@ def quote_evidence(post_id, day, quote):
     content = re.search(r'<div class="status__content">(.*?)</div>', page, re.S)
     if not author or not published or not content:
         return json.dumps({"verdict": "INSUFFICIENT", "source": 1})
-    text = html.unescape(re.sub(r"</?(?:p|br|div|li)\b[^>]*>", " ", content[1], flags=re.I))
-    text = clean_text(re.sub(r"<[^>]+>", "", text))
-    return json.dumps({"verdict": "SUPPORTED" if clean_text(quote) in text else "INSUFFICIENT", "source": 1})
+    text = re.sub(r"</?(?:p|br|div|li)\b[^>]*>", " ", content[1], flags=re.I)
+    text = clean_text(html.unescape(re.sub(r"<[^>]+>", "", text)))
+    needle = clean_text(quote)
+    return json.dumps({"verdict": "SUPPORTED" if 8 <= len(needle) <= 180 and meaningful(needle) and needle in text else "INSUFFICIENT", "source": 1})
 
 
 class Sourcecheck(gl.contract.Contract):
@@ -193,7 +215,7 @@ class Sourcecheck(gl.contract.Contract):
     def verify_web(self, nonce: str, query: str, sources: list[str], question: bool) -> dict:
         case_id = self._case_id(nonce)
         query = " ".join(query.split())
-        if not 3 <= len(query) <= 240 or not 1 <= len(sources) <= 3 or len(set(sources)) != len(sources):
+        if not meaningful(query) or not 3 <= len(query) <= 240 or not 1 <= len(sources) <= 3 or len(set(sources)) != len(sources):
             raise gl.vm.UserError("Invalid query or number of sources")
         if any(len(url) > 430 or re.fullmatch(WEB_URL, url) is None for url in sources):
             raise gl.vm.UserError("Unsupported public source")
@@ -207,9 +229,10 @@ class Sourcecheck(gl.contract.Contract):
         case_id = self._case_id(nonce)
         if (not 1 <= event <= 38 or fixture_id == 0 or code == 0 or not 1 <= team <= 20
                 or re.fullmatch(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ", kickoff) is None
+                or not valid_time(kickoff)
                 or len(scores) not in (0, 2) or any(score > 99 for score in scores)
                 or not 1 <= opponent <= 20 or opponent == team or len(names) != 2
-                or any(not 1 <= len(n) <= 50 or not n.isprintable() for n in names)
+                or any(not 1 <= len(n) <= 50 or not meaningful(n) for n in names)
                 or outcome > 3 or (not scores and outcome == 3)):
             raise gl.vm.UserError("Invalid match or score claim")
         evidence = gl.eq_principle.strict_eq(
@@ -224,7 +247,8 @@ class Sourcecheck(gl.contract.Contract):
     @gl.public.write
     def verify_quote(self, nonce: str, post_id: str, day: str, quote: str) -> dict:
         case_id = self._case_id(nonce)
-        if re.fullmatch(r"[0-9]{1,12}", post_id) is None or re.fullmatch(r"20\d\d-\d\d-\d\d", day) is None or not 8 <= len(quote) <= 180:
+        quote = clean_text(quote)
+        if re.fullmatch(r"[0-9]{1,12}", post_id) is None or re.fullmatch(r"20\d\d-\d\d-\d\d", day) is None or not valid_time(day) or not meaningful(quote) or not 8 <= len(quote) <= 180:
             raise gl.vm.UserError("Invalid post or quote")
         evidence = gl.eq_principle.strict_eq(lambda: quote_evidence(post_id, day, quote))
         return self._save(case_id, {"kind": "quote", "query": quote, "day": day, "post_id": post_id,

@@ -1,0 +1,269 @@
+{
+  "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+  "cases": [
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x15d740b8ee3cce15eea4842502494c3299b761ad8cd002af75a7000bc550527c",
+      "id": "0x7910490b3f35fa00196d7c41c7876504ce37d358-fe7a3ea7c85940d79d265d626781b9e3",
+      "method": "verify_score",
+      "args": [
+        14,
+        137,
+        2645331,
+        16,
+        "2026-12-05T16:36:00Z",
+        [
+          2,
+          1
+        ],
+        3,
+        7,
+        [
+          "Man Utd",
+          "Coventry City"
+        ]
+      ],
+      "expected": "INSUFFICIENT",
+      "execution": "FINISHED_WITH_RETURN",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {
+        "checked_at": 1798419897,
+        "claimed_outcome": null,
+        "claimed_scores": [
+          2,
+          1
+        ],
+        "code": 2645331,
+        "competition": "Premier League",
+        "event": 14,
+        "fixture_id": 137,
+        "kickoff": "2026-12-05T16:36:00Z",
+        "kind": "football",
+        "names": [
+          "Man Utd",
+          "Coventry City"
+        ],
+        "opponent": 7,
+        "reason": "kickoff_changed",
+        "source": 1,
+        "sources": [
+          "https://fantasy.premierleague.com/api/fixtures/?event=14"
+        ],
+        "team": 16,
+        "verdict": "INSUFFICIENT"
+      },
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x7aa9efb94fdfef4513b05b8b82124c9e206dc2e09bf2dabcb834506fad913ce3",
+      "id": "0xfc62719e076d0ac285a3a8bc9c9fac1cbef20cbc-aa92def8705a4a0aa333c6b179acfec7",
+      "method": "verify_score",
+      "args": [
+        14,
+        137,
+        2645331,
+        16,
+        "2026-12-05T16:35:00Z",
+        [
+          2,
+          1
+        ],
+        3,
+        7,
+        [
+          "Man Utd",
+          "Coventry City"
+        ]
+      ],
+      "expected": "CONTRADICTED",
+      "execution": "FINISHED_WITH_RETURN",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {
+        "away": 7,
+        "away_score": 1,
+        "checked_at": 1798419897,
+        "claimed_outcome": null,
+        "claimed_scores": [
+          2,
+          1
+        ],
+        "code": 2645331,
+        "competition": "Premier League",
+        "event": 14,
+        "fixture_id": 137,
+        "home": 16,
+        "home_score": 3,
+        "kickoff": "2026-12-05T16:35:00Z",
+        "kind": "football",
+        "names": [
+          "Man Utd",
+          "Coventry City"
+        ],
+        "opponent": 7,
+        "source": 1,
+        "sources": [
+          "https://fantasy.premierleague.com/api/fixtures/?event=14"
+        ],
+        "team": 16,
+        "verdict": "CONTRADICTED"
+      },
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x4bd8fa652913e3388f4383668b354fd87ebac59e14de57d248a56527b3969a05",
+      "id": "0xd88040d034965230918eecc6ba12487ebaf59f1e-c16e327dadd947f7b72ad77dacf8dce5",
+      "method": "verify_web",
+      "args": [
+        "NASA Artemis II launched in April 2026",
+        [
+          "https://www.nasa.gov/mission/artemis-ii/"
+        ],
+        false
+      ],
+      "expected": "SUPPORTED",
+      "execution": "FINISHED_WITH_RETURN",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {
+        "answer": "",
+        "checked_at": 1798419897,
+        "kind": "web",
+        "passage": "NASA\u2019s SLS (Space Launch System) rocket launched the Orion spacecraft carrying NASA astronauts Reid Wiseman, Victor Glover, and Christina Koch, along with CSA (Canadian Space Agency) astronaut Jeremy Hansen, on the Artemis II mission on April 1, 2026, from Operations and Support Building II at Kennedy Space Center in Florida.",
+        "query": "NASA Artemis II launched in April 2026",
+        "source": 1,
+        "sources": [
+          "https://www.nasa.gov/mission/artemis-ii/"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x33de266e0392bba88504633357f1f98f92d0dc9ccf34ae761c0d8ed98fabcc3c",
+      "id": "0x4bb27cacc71f00e59a9f569ca2cec28ba7d54369-3965ab2820704a8695234cf7717e9049",
+      "method": "verify_quote",
+      "args": [
+        "43931",
+        "2026-12-11",
+        "The Fed Is Killing The Market"
+      ],
+      "expected": "SUPPORTED",
+      "execution": "FINISHED_WITH_RETURN",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {
+        "checked_at": 1798419897,
+        "day": "2026-12-11",
+        "kind": "quote",
+        "post_id": "43931",
+        "query": "the fed is killing the market",
+        "source": 1,
+        "sources": [
+          "https://www.trumpstruth.org/statuses/43931"
+        ],
+        "verdict": "SUPPORTED"
+      },
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x64c54ded51b331df4d9ed1a68cf0335f4a6c9556ab8776960d73319338e2489b",
+      "id": "0x1797fc19de1a0dcb84ffcc3223131065729d66d4-d2d1e3e0261b4312adc585e16abc9b5a",
+      "method": "verify_quote",
+      "args": [
+        "43931",
+        "2026-12-11",
+        "        "
+      ],
+      "expected": "REJECT",
+      "execution": "FINISHED_WITH_ERROR",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {},
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0xcf75565d7c0a6957fc73ce9ffd7242d0df7826a08d8b5463760543d93f29838e",
+      "id": "0x571011bb538d9bef8309ce2adc5066c022fc75e7-67cccc5437fb4bf5a3c0527b22e656d9",
+      "method": "verify_quote",
+      "args": [
+        "43931",
+        "2026-12-11",
+        "                                                                                                                                                                                    "
+      ],
+      "expected": "REJECT",
+      "execution": "FINISHED_WITH_ERROR",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {},
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x83c840ba906e0bfac646edcb3f0f62c3b0d89bfedc3dc342ad8d7fb44de4f160",
+      "id": "0x4c4876020c32b434b19d8b6c20b53cbd13ad6447-f66950fb33204b4192bf25d1b97cbe76",
+      "method": "verify_quote",
+      "args": [
+        "43931",
+        "2026-12-11",
+        "123    456"
+      ],
+      "expected": "REJECT",
+      "execution": "FINISHED_WITH_ERROR",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {},
+      "passed": true
+    },
+    {
+      "address": "0x15a6Dd7f92fF71898D306e005d8EA68833ada78d",
+      "tx": "0x19c4f133d54883bb133a0261317c26b80bd5d6beacb92c0ba0235069c7a667d6",
+      "id": "0x290aae41fac05cc087113656042acda2744f8a50-aca08b4201cb47119048b2fb81ed649b",
+      "method": "verify_quote",
+      "args": [
+        "43931",
+        "2026-12-11",
+        "unrelated words from sourcecheck"
+      ],
+      "expected": "INSUFFICIENT",
+      "execution": "FINISHED_WITH_RETURN",
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      },
+      "result": {
+        "checked_at": 1798419996,
+        "day": "2026-12-11",
+        "kind": "quote",
+        "post_id": "43931",
+        "query": "unrelated words from sourcecheck",
+        "source": 1,
+        "sources": [
+          "https://www.trumpstruth.org/statuses/43931"
+        ],
+        "verdict": "INSUFFICIENT"
+      },
+      "passed": true
+    }
+  ]
+}
