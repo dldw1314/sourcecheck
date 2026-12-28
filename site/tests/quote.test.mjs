@@ -9,3 +9,8 @@ test('normalized boundaries and unquoted lookup',()=>{
  assert.equal(extractQuote('said “ ABCD   EFG ”'),'ABCD EFG');
  assert.equal(extractQuote('"'+ 'x'.repeat(180)+'"').length,180);
 });
+import {warning} from '../src/checks.mjs';
+test('reject incomplete or padded archive claims before signing',()=>{
+ for (const q of ['""','"        "','“123   456”','"short"','"abcdefgh']) assert.ok(warning('Trump posted '+q+' on 2026-12-11'));
+ assert.equal(warning('Trump posted "The Fed Is Killing The Market" on 2026-12-11'),'');
+});

@@ -187,7 +187,7 @@ export async function lookupPublic(query, offset) {
   const day = explicitDay(query, offset);
   if (archiveIntent(query)) {
     try {
-      return await postsLookup(compiled, query, day, 0);
+      return await postsLookup(compiled, query, query.match(/\d{4}-\d{2}-\d{2}[.?？]?$/)?.[0].slice(0,10), 0);
     } catch {
       return {kind:'posts',posts:[],verdict:'unknown',message:'The archive is unavailable. No post could be checked.'};
     }

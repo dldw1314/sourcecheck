@@ -73,7 +73,9 @@ function dateText(value) {
   return new Date(value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+let loadingRecord = false;
 function refreshActions() {
+  byId('claim').readOnly = loadingRecord || searching || tracking || Boolean(pending);
   const wallet = byId('wallet');
   wallet.textContent = address ? 'Disconnect' : 'Connect wallet';
   if (address) {
@@ -83,7 +85,7 @@ function refreshActions() {
   }
   wallet.title = address ? `Disconnect ${address} from Sourcecheck` : '';
   wallet.disabled = connecting || (tracking && !pending);
-  byId('verify').disabled = !contract || Boolean(pending) || connecting || tracking || searching;
+  byId('verify').disabled = loadingRecord || !contract || Boolean(pending) || connecting || tracking || searching;
   byId('resume').hidden = !pending || tracking;
 }
 
@@ -281,7 +283,10 @@ function renderLookup(result, query) {
 async function search(event) {
   event.preventDefault();
   const query = byId('claim').value.trim();
-  if (query.length < 3) return;
+  if (loadingRecord || pending || searching || tracking) return;
+  if (query.length < 3 || !/[\p{L}\p{N}]/u.test(query)) {
+    status('status','Enter a claim with at least three characters. No transaction sent.',true);return;
+  }
   if (new URLSearchParams(location.search).has('case')) history.replaceState(null,'',location.pathname);
   if (searching || tracking || pending || connecting || !contract) return;
   searching = true;
@@ -300,17 +305,6 @@ async function search(event) {
   try {
     const early = warning(query);
     if (early) { status('status', early+' No transaction sent.',true); return; }
-    if (!address) await walletProvider();
-    const owner = address;
-    const provider = activeProvider;
-    const checkSession = () => {
-      if (!owner || owner !== address || provider !== activeProvider) {
-        throw new Error('Wallet changed. Please check the claim again.');
-      }
-    };
-    await switchToStudio(provider);
-    await assertStudioSigner(provider, owner);
-    checkSession();
     const notice = unsupported(query);
     if (notice) {
       const panel = byId('status');
@@ -325,6 +319,17 @@ async function search(event) {
       return;
     }
 
+    if (!address) await walletProvider();
+    const owner = address;
+    const provider = activeProvider;
+    const checkSession = () => {
+      if (!owner || owner !== address || provider !== activeProvider) {
+        throw new Error('Wallet changed. Please check the claim again.');
+      }
+    };
+    await switchToStudio(provider);
+    await assertStudioSigner(provider, owner);
+    checkSession();
     status('status', 'Finding public sources and checking the evidence…');
     const result = await lookupPublic(query, -new Date().getTimezoneOffset());
     if (request !== current) return;
@@ -371,10 +376,13 @@ async function search(event) {
   }
 }
 
-async function readRecorded(id) {
-  let origin = contract;
-  let value = await client.readContract({ address: contract, functionName: 'get_case', args: [id] });
-  for (const address of historical) {
+async function readRecorded(id, pinned) {
+  const allowed = [contract,...historical];
+  const target = pinned == null ? contract : allowed.find(a=>a.toLowerCase()===pinned.toLowerCase());
+  if (!target) throw Error('Unknown Sourcecheck contract. Check the shared link.');
+  let origin = target;
+  let value = await client.readContract({ address: target, functionName: 'get_case', args: [id] });
+  for (const address of pinned ? [] : historical) {
     if (value instanceof Map ? value.size : Object.keys(value ?? {}).length) break;
     origin = address;
     value = await client.readContract({address,functionName:'get_case',args:[id]});
@@ -388,6 +396,7 @@ async function readRecorded(id) {
   container.replaceChildren(verdict(protocolVerdict[invalid ? 'INSUFFICIENT' : result.verdict]));
   if (legacy) container.append(node('p',invalid ? 'Legacy record: invalid quote. Do not rely on the original verdict.' : 'Legacy record · Earlier contract · '+origin,'meta'));
   if (invalid) return;
+  container.append(sourceLink('View '+(legacy?'legacy ':'')+'contract ↗', explorer.replace('transactions/','address/')+origin));
   const verified = node('p', 'Verified claim: ' + proposition(result));
   container.append(verified);
   if (result.checked_at) container.append(node('p','Checked '+new Date(Number(result.checked_at)*1000).toUTCString(),'meta'));
@@ -415,7 +424,7 @@ async function readRecorded(id) {
     container.append(sourceLink((index + 1 === Number(result.source) ? 'Cited source · ' : 'Source · ') + new URL(url).hostname, url));
   });
   const page = new URL(location.href);
-  page.search = new URLSearchParams({ case: id });
+  page.search = new URLSearchParams({ case: id, contract: origin });
   history.replaceState(null,'',page.href);
   const share = node('a', 'Shareable record');
   share.href = page.href;
@@ -423,9 +432,10 @@ async function readRecorded(id) {
 
 }
 
-async function track({ hash, id, query }) {
+async function track({ hash, id, query, contract: target }) {
+  byId('recorded').hidden=true;
   const output = 'transaction-status';
-  const label = 'the submitted proposition';
+  const label = query || 'the submitted proposition';
   status(output, `Submitted for review: ${label}`, false, hash, 'Verification pending');
   try {
     const decided = await client.waitForTransactionReceipt({ hash, waitUntil: 'decided', interval: 3200, retries: 44 });
@@ -438,9 +448,9 @@ async function track({ hash, id, query }) {
 
     const final = await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', interval: 4000, retries: 50 });
     if (final.lifecycle?.state !== 'finalized') throw new Error('Still pending');
-    if (isSuccessful(final) && final.lifecycle?.state === 'finalized') {
-      try { await readRecorded(id); }
-      catch { savePending({hash,id,query,contract}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
+    if (isSuccessful(final) && final.lifecycle.outcome==='accepted' && final.txExecutionResultName==='FINISHED_WITH_RETURN') {
+      try { await readRecorded(id,target); }
+      catch { savePending({hash,id,query,contract:target}); status(output, 'Finalized. Check again to load the verdict.', true, hash); return; }
       savePending(undefined);
       status(output, ' ', false, hash, 'Finalized');
     } else {
@@ -490,9 +500,9 @@ async function record() {
 
 async function initialize() {
   const response = await fetch('./network.json', { cache: 'no-cache' });
-  if (!response.ok) return;
+  if (!response.ok) throw Error('Network configuration unavailable. Reload to retry.');
   const config = await response.json();
-  if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) return;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) throw Error('Invalid network configuration. Reload to retry.');
   contract = config.address;
   let saved;
   try { saved = [contract,...historical].map(a=>restore(sessionStorage,records,a)).find(Boolean); } catch { /* Restricted browser storage. */ }
@@ -503,16 +513,24 @@ async function initialize() {
     status('transaction-status', 'A submitted transaction is available to check.', false, pending.hash);
   }
   const id = new URLSearchParams(location.search).get('case');
+  if (id !== null && !casePattern.test(id)) status('status','Invalid record link. Check the case ID.',true);
   if (casePattern.test(id ?? '')) {
+    loadingRecord=true;refreshActions();
     byId('chain').hidden = false;
     syncResultCard();
-    try { await readRecorded(id); } catch (error) { status('transaction-status',errorText(error),true); }
+    try { await readRecorded(id,new URLSearchParams(location.search).get('contract')); }
+    catch (error) { status('status',errorText(error),true); if(!pending) setAction(null,null); }
+    finally { loadingRecord=false; }
   }
   refreshActions();
 }
 
 function clearNotice() {
-  if (byId('status').classList.contains('unsupported')) status('status', '');
+  if (loadingRecord || tracking || searching || pending || !contract) return;
+  if (location.search.includes('case=')) history.replaceState(null,'',location.pathname);
+  byId('result').hidden = byId('recorded').hidden = true;
+  setAction(null,null);
+  status('status','');status('transaction-status','');
 }
 byId('claim').addEventListener('input', clearNotice);
 byId('verify-form').addEventListener('submit', search);
@@ -539,7 +557,7 @@ byId('resume').addEventListener('click', async () => {
 });
 document.querySelectorAll('[data-query]').forEach((button) => {
   button.addEventListener('click', () => {
-    if (searching || tracking || pending) return;
+    if (loadingRecord || searching || tracking || pending) return;
     clearNotice();
     byId('claim').value = button.dataset.query;
     byId('claim').focus();
@@ -547,4 +565,4 @@ document.querySelectorAll('[data-query]').forEach((button) => {
 });
 
 refreshActions();
-initialize().catch((error) => status('transaction-status', errorText(error), true));
+initialize().catch(() => status('status','Could not load StudioNet configuration. Reload to retry.',true));

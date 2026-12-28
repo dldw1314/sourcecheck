@@ -28,7 +28,7 @@ def main():
          expected+=['no longer matches'] if r.get('reason') else ['Home 3']
         else: expected+=[r['query']]
         assert all(x in s for x in expected),s
-        assert box.get_by_text("Shareable record", exact=True).get_attribute("href")==base+"?case="+row["id"]
+        assert box.get_by_text("Shareable record", exact=True).get_attribute("href").startswith(base+"?case="+row["id"]+"&contract=")
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         print(zone,r['kind'],r['verdict'],'PASS')
        except Exception as e:

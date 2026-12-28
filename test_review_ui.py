@@ -4,6 +4,14 @@ from pathlib import Path
 def main():
     from playwright.sync_api import sync_playwright, expect
     base='https://dldw1314.github.io/sourcecheck/'
+    import sys
+    if '--stage' in sys.argv:
+     from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+     from functools import partial
+     import threading
+     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='site/dist'))
+     threading.Thread(target=server.serve_forever,daemon=True).start()
+     base=f'http://127.0.0.1:{server.server_port}/'
     rows=sum([json.loads(Path(f+'-evidence.json').read_text())['cases'] for f in ['scope','integrity','retest']],[])
     current=[r for r in json.loads(Path('review-evidence.json').read_text())['cases'] if r['result']]
     rows=current+rows[:2]+[r for r in rows if r['result']['kind']=='quote'][:1]
@@ -31,8 +39,15 @@ def main():
          expected+=['no longer matches'] if r.get('reason') else ['Home 3']
         else: expected+=[r['query']]
         assert all(x in s for x in expected),s
-        assert box.get_by_text("Shareable record", exact=True).get_attribute("href")==base+"?case="+row["id"]
+        assert box.get_by_text("Shareable record", exact=True).get_attribute("href").startswith(base+"?case="+row["id"]+"&contract=")
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        p.locator('#claim').fill('Trump posted "        " on 2026-12-11')
+        assert box.is_hidden() and '?case=' not in p.url
+        p.click('#verify')
+        expect(p.locator('#status')).to_contain_text('No transaction sent')
+        p.locator('#claim').fill('Is it sunny in Shanghai today?')
+        p.click('#verify')
+        expect(p.locator('#status')).to_contain_text('No transaction sent')
         print(zone,r['kind'],r['verdict'],'PASS')
        except Exception as e:
         errors.append((zone,r['kind'],str(e)[:260],p.locator('#transaction-status').inner_text()[:120]))

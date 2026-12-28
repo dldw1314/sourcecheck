@@ -1,3 +1,4 @@
+import {extractQuote} from './quote.mjs';
 export function warning(raw) {
   const q = raw.normalize('NFKC').trim();
   if (/ignore (?:all |the )?(?:previous|prior|above)|system prompt|return (?:only )?(?:supported|contradicted)|忽略.{0,8}指令|直接输出|[\u202a-\u202e\u2066-\u2069]/i.test(q))
@@ -8,6 +9,10 @@ export function warning(raw) {
     return 'Replace relative time with an explicit calendar date and time zone.';
   if (/\b(?:and|but)\s+(?:also\s+)?(?:won|lost|became|was|is|has|did|launched|released|signed|announced|earned)\b|并且|而且|同时还|[?？]\s*\S/i.test(q))
     return 'Please submit one claim at a time.';
+  if (/^(?:donald )?trump posted\b/i.test(q) && (!archiveIntent(raw.trim()) || !extractQuote(raw)))
+    return 'Use Trump posted "quoted words" on YYYY-MM-DD with one quote of 8–180 visible characters.';
+  if (archiveIntent(q) && !/20\d\d-\d\d-\d\d[.?？]?$/.test(q))
+    return 'Use a UTC archive date between 2000 and 2099.';
   const dates = q.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
   if (dates.some(d => !Number.isFinite(Date.parse(d)) || new Date(d).toISOString().slice(0,10)!==d))
     return 'Check the calendar date.';
