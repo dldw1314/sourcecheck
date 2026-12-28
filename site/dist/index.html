@@ -7,8 +7,8 @@
   <meta name="description" content="Enter a news claim or question. Sourcecheck finds public sources and checks the evidence.">
   <title>Sourcecheck · News Verification</title>
   <link rel="icon" type="image/png" href="./mark.png">
-  <link rel="stylesheet" href="./styles.css?v=en-12">
-  <script type="module" src="./app.js?v=current17"></script>
+  <link rel="stylesheet" href="./styles.css?v=records18">
+  <script type="module" src="./app.js?v=samples18"></script>
 </head>
 <body>
   <header class="topbar">
@@ -44,13 +44,11 @@
       </form>
       <div class="examples" aria-label="Example searches">
         <span class="examples-label">Try an example</span>
-        <button class="button example" type="button" data-query="Premier League: Manchester United vs Coventry City 2–1 on 2026-12-05">Man United vs Coventry · 2–1?</button>
-        <button class="button example" type="button" data-query="Trump posted &quot;The Fed Is Killing The Market&quot; on 2026-12-11">Check a quote · Dec 11 UTC</button>
-        <button class="button example" type="button" data-query="What did Donald Trump post on 2026-12-11?">Trump’s posts on Dec 11 UTC</button>
+        <button class="button example" type="button" data-query="Premier League: Manchester United vs Coventry City 3–1 on 2026-12-05">Man United vs Coventry · 3–1?</button>
+        <button class="button example" type="button" data-query="Trump posted &quot;The Fed Is Killing The Market&quot; on 2026-12-11">Trump quote · Dec 11 UTC</button>
+        <button class="button example" type="button" data-query="The James Webb Space Telescope launched on December 25, 2021">Webb launch · Dec 2021?</button>
         <button class="button example" type="button" data-query="NASA Artemis II launched in April 2026">Artemis II launched in April?</button>
       </div>
-      <p class="fee-note"><strong>View onchain records without a wallet</strong> <a href="?case=0x4bb27cacc71f00e59a9f569ca2cec28ba7d54369-3965ab2820704a8695234cf7717e9049&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d">Matching quote</a> · <a href="?case=0x290aae41fac05cc087113656042acda2744f8a50-aca08b4201cb47119048b2fb81ed649b&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d">Unconfirmed quote</a> · <a href="?case=0x7910490b3f35fa00196d7c41c7876504ce37d358-fe7a3ea7c85940d79d265d626781b9e3&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d">Kickoff mismatch</a></p>
-      <p id="fee-note" class="fee-note"><strong>StudioNet</strong> Connect to search for free. Signed checks publish your claim and wallet address and require a test-token network fee.</p>
       <p id="status" role="status" class="feedback" hidden></p>
     </section>
     <article id="result-card" class="result-card" hidden>
@@ -69,6 +67,15 @@
         <p id="transaction-status" role="status" class="feedback" hidden></p>
       </section>
     </article>
+    <section class="samples" aria-labelledby="saved-title">
+      <div class="sample-heading"><h2 id="saved-title">Onchain records</h2><span>No wallet needed</span></div>
+      <div class="sample-grid">
+        <a class="sample yes" href="?case=0x4bb27cacc71f00e59a9f569ca2cec28ba7d54369-3965ab2820704a8695234cf7717e9049&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d#result-card"><span>True</span><strong>Trump’s archived post</strong><small>The quoted words appear in the post.</small><b>View record ↗</b></a>
+        <a class="sample maybe" href="?case=0x7910490b3f35fa00196d7c41c7876504ce37d358-fe7a3ea7c85940d79d265d626781b9e3&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d#result-card"><span>Uncertain</span><strong>Kickoff time mismatch</strong><small>The submitted time differs by one minute.</small><b>View record ↗</b></a>
+        <a class="sample no" href="?case=0xfc62719e076d0ac285a3a8bc9c9fac1cbef20cbc-aa92def8705a4a0aa333c6b179acfec7&amp;contract=0x15a6Dd7f92fF71898D306e005d8EA68833ada78d#result-card"><span>False</span><strong>Man United 2–1 Coventry</strong><small>The official score was 3–1.</small><b>View record ↗</b></a>
+      </div>
+    </section>
+      <p id="fee-note" class="fee-note"><strong>StudioNet</strong> Connect to search for free. Signed checks publish your claim and wallet address and require a test-token network fee.</p>
   </main>
   <footer class="shell footer"><span>Sourcecheck</span><span>Public-source verification · GenLayer StudioNet</span></footer>
 </body>

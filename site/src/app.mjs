@@ -510,7 +510,7 @@ async function initialize() {
     loadingRecord=true;refreshActions();status('status','Loading current contract record…');
     byId('chain').hidden = false;
     syncResultCard();
-    try { await readRecorded(id,new URLSearchParams(location.search).get('contract')); status('status',''); }
+    try { await readRecorded(id,new URLSearchParams(location.search).get('contract')); status('status',''); if(location.hash==='#result-card') byId('result-card').scrollIntoView(); }
     catch (error) { status('status',errorText(error),true); if(!pending) setAction(null,null); }
     finally { loadingRecord=false; }
   }
