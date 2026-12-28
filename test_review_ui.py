@@ -26,11 +26,17 @@ def main():
        p.on('pageerror',lambda e:errors.append(str(e)))
        p.goto(base+'?case='+row['id'],wait_until='commit')
        pages.append(p)
+       if len(pages)%2==0: p.wait_for_timeout(1300)
       for p,row in zip(pages,rows):
        r=row['result']
        box=p.locator('#recorded')
        try:
-        box.wait_for(timeout=25000)
+        if row not in current:
+            expect(p.locator('#status')).to_contain_text('archived',timeout=55000)
+            assert box.is_hidden()
+            print(zone,'archived PASS')
+            continue
+        box.wait_for(timeout=55000)
         s=box.inner_text()
         assert ('Legacy record' in s)==(row not in current),s
         expected=[{'INSUFFICIENT':'Uncertain','CONTRADICTED':'False','SUPPORTED':'True'}[r['verdict']]]
@@ -50,7 +56,7 @@ def main():
         expect(p.locator('#status')).to_contain_text('No transaction sent')
         print(zone,r['kind'],r['verdict'],'PASS')
        except Exception as e:
-        errors.append((zone,r['kind'],str(e)[:260],p.locator('#transaction-status').inner_text()[:120]))
+        errors.append((zone,r['kind'],str(e)[:260],p.locator('#status').inner_text()[:120]))
         print(errors[-1])
       ctx.close()
      p=b.new_page()
@@ -65,6 +71,10 @@ def main():
      print('wallet cancel + reject',p.evaluate('walletCalls'))
      assert p.evaluate('walletCalls')==['eth_requestAccounts']
      saved=dict(contract=json.loads(Path('site/dist/network.json').read_text())['address'],hash=rows[0]['tx'],id=rows[0]['id'])
+     p.evaluate("s=>sessionStorage.setItem('sourcecheck:pending-v2',JSON.stringify({...s,contract:'0x'+'1'.repeat(40)}))",saved)
+     p.reload()
+     expect(p.locator('#verify')).to_be_enabled()
+     assert p.evaluate("sessionStorage.getItem('sourcecheck:pending-v2')") is None
      p.evaluate("s=>sessionStorage.setItem('sourcecheck:pending-v2',JSON.stringify(s))",saved)
      p.reload()
      expect(p.locator('#resume')).to_be_visible()

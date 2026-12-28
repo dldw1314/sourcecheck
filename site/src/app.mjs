@@ -1,4 +1,3 @@
-import {extractQuote} from './quote.mjs';
 import { createClient, isSuccessful } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { assertStudioSigner, isStudioChain, switchToStudio, walletAddress } from './wallet.mjs';
@@ -19,7 +18,6 @@ const labels = {
 };
 const protocolVerdict = { SUPPORTED: 'true', CONTRADICTED: 'false', INSUFFICIENT: 'unknown', ANSWER: 'answer' };
 let contract;
-const historical = ['0xaeD4987c2b80C952CF4759327DaBcE788d0AAa03','0x5cEc10D0E361a25bA49409Fb52A4bE9D101FBaf6','0xaAA75ADC69950a59b87CC1071028C64E6e78425E'];
 let address;
 let connecting = false;
 let searching = false;
@@ -377,35 +375,29 @@ async function search(event) {
 }
 
 async function readRecorded(id, pinned) {
-  const allowed = [contract,...historical];
-  const target = pinned == null ? contract : allowed.find(a=>a.toLowerCase()===pinned.toLowerCase());
-  if (!target) throw Error('Unknown Sourcecheck contract. Check the shared link.');
-  let origin = target;
-  let value = await client.readContract({ address: target, functionName: 'get_case', args: [id] });
-  for (const address of pinned ? [] : historical) {
-    if (value instanceof Map ? value.size : Object.keys(value ?? {}).length) break;
-    origin = address;
-    value = await client.readContract({address,functionName:'get_case',args:[id]});
+  if (pinned != null && pinned.toLowerCase() !== contract.toLowerCase())
+    throw Error('This record is archived. Please run a new check.');
+  let value;
+  for (let attempt=0;attempt<3;attempt++) {
+    try {
+      value=await client.readContract({address:contract,functionName:'get_case',args:[id]});
+      break;
+    } catch {
+      if (attempt===2) throw Error('StudioNet could not load this record. Reload to retry.');
+      await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
+    }
   }
   const result = value instanceof Map ? Object.fromEntries(value) : value;
-  if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('This onchain result is unavailable right now.');
+  if (!Object.hasOwn(protocolVerdict, result?.verdict ?? '')) throw new Error('Record archived or unavailable on this contract. Please run a new check.');
   const container = byId('recorded');
   container.hidden = false;
-  const legacy = origin !== contract;
-  const invalid = legacy && result.kind === 'quote' && !extractQuote('"'+(result.query || '')+'"');
-  container.replaceChildren(verdict(protocolVerdict[invalid ? 'INSUFFICIENT' : result.verdict]));
-  if (legacy) container.append(node('p',invalid ? 'Legacy record: invalid quote. Do not rely on the original verdict.' : 'Legacy record · Earlier contract · '+origin,'meta'));
-  if (invalid) return;
-  container.append(sourceLink('View '+(legacy?'legacy ':'')+'contract ↗', explorer.replace('transactions/','address/')+origin));
+  container.replaceChildren(verdict(protocolVerdict[result.verdict]));
+  container.append(sourceLink('View contract ↗', explorer.replace('transactions/','address/')+contract));
   const verified = node('p', 'Verified claim: ' + proposition(result));
   container.append(verified);
   if (result.checked_at) container.append(node('p','Checked '+new Date(Number(result.checked_at)*1000).toUTCString(),'meta'));
   if (result.passage) container.append(node('blockquote',result.passage));
   if (result.verdict === 'ANSWER' && result.answer) container.append(node('p',result.answer));
-  if (result.kind === 'football' && !result.kickoff) verified.textContent = 'Legacy record: opponent and kickoff were not stored. Do not use this result as confirmation of a specific fixture.';
-  if (result.kind === 'football' && result.kickoff && !result.names) {
-    fixtureData().then(data => { verified.textContent = 'Verified claim: ' + proposition(result, data); }).catch(() => {});
-  }
   if (result.verdict === 'INSUFFICIENT') {
     if (result.kind !== 'football' || result.kickoff) verified.textContent = 'Submitted claim: ' + proposition(result);
     const reasons = {conflict:'The sources disagree.',invalid_citation:'The evidence reference could not be verified.',kickoff_changed:'The official kickoff no longer matches the submitted time.',teams_changed:'The teams no longer match.',fixture_unmatched:'No unique match for the submitted fixture.',unfinished:'No final score is available.',feed_unavailable:'The official feed was unavailable.'};
@@ -424,7 +416,7 @@ async function readRecorded(id, pinned) {
     container.append(sourceLink((index + 1 === Number(result.source) ? 'Cited source · ' : 'Source · ') + new URL(url).hostname, url));
   });
   const page = new URL(location.href);
-  page.search = new URLSearchParams({ case: id, contract: origin });
+  page.search = new URLSearchParams({ case: id, contract });
   history.replaceState(null,'',page.href);
   const share = node('a', 'Shareable record');
   share.href = page.href;
@@ -505,7 +497,7 @@ async function initialize() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(config.address)) throw Error('Invalid network configuration. Reload to retry.');
   contract = config.address;
   let saved;
-  try { saved = [contract,...historical].map(a=>restore(sessionStorage,records,a)).find(Boolean); } catch { /* Restricted browser storage. */ }
+  try { saved = restore(sessionStorage,records,contract); if (!saved) sessionStorage.removeItem(records); } catch { /* Restricted browser storage. */ }
   if (saved && txPattern.test(saved.hash) && casePattern.test(saved.id)) {
     pending = saved;
     byId('chain').hidden = false;
@@ -515,10 +507,10 @@ async function initialize() {
   const id = new URLSearchParams(location.search).get('case');
   if (id !== null && !casePattern.test(id)) status('status','Invalid record link. Check the case ID.',true);
   if (casePattern.test(id ?? '')) {
-    loadingRecord=true;refreshActions();
+    loadingRecord=true;refreshActions();status('status','Loading current contract record…');
     byId('chain').hidden = false;
     syncResultCard();
-    try { await readRecorded(id,new URLSearchParams(location.search).get('contract')); }
+    try { await readRecorded(id,new URLSearchParams(location.search).get('contract')); status('status',''); }
     catch (error) { status('status',errorText(error),true); if(!pending) setAction(null,null); }
     finally { loadingRecord=false; }
   }
